@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "name": "local-music",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://CHANGE_THIS_TO_YOUR_BACKEND_URL.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/apps/web/dist/$1"
+    }
+  ],
+  "cleanUrls": true,
+  "trailingSlash": false
+}
