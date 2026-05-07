@@ -62,7 +62,7 @@ export default function Search() {
 
   const handleTrackClick = (t: any) => {
     play(t, results)
-    navigate('/now-playing')
+    navigate('/browse/now-playing')
   }
 
 

@@ -16,7 +16,7 @@ export default function NowPlaying() {
           <p style={{ fontSize: '3rem', marginBottom: 16 }}>🎵</p>
           <h2>Nothing playing</h2>
           <p className="text-secondary">Pick a track to get started</p>
-          <button className="btn-primary btn" style={{ marginTop: 16 }} onClick={() => navigate('/')}>Browse Music</button>
+          <button className="btn-primary btn" style={{ marginTop: 16 }} onClick={() => navigate('/browse')}>Browse Music</button>
         </div>
       </div>
     )
@@ -40,7 +40,7 @@ export default function NowPlaying() {
       <div className="np-topbar">
         <button className="btn-icon" onClick={() => navigate(-1)} style={{ fontSize: '1.5rem' }}>‹</button>
         <span style={{ fontWeight: 800, letterSpacing: '0.2em', fontSize: '0.75rem', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>Now Playing</span>
-        <button className="btn-icon" onClick={() => navigate('/search')}>🔍</button>
+        <button className="btn-icon" onClick={() => navigate('/browse/search')}>🔍</button>
       </div>
 
       <div className="np-content">
@@ -175,7 +175,7 @@ export default function NowPlaying() {
               </div>
             </div>
             <div className="metadata-item" style={{ marginTop: 20 }}>
-              <button className="btn-glass btn" style={{ width: '100%', fontSize: '0.8rem' }} onClick={() => navigate('/library')}>Add to Library</button>
+              <button className="btn-glass btn" style={{ width: '100%', fontSize: '0.8rem' }} onClick={() => navigate('/browse/library')}>Add to Library</button>
             </div>
           </div>
         </div>

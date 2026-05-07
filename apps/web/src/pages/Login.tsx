@@ -49,7 +49,7 @@ export default function LoginPage() {
     try {
       await login(identifier, password)
       const user = useAuthStore.getState().user
-      navigate(user?.role === 'ADMIN' ? '/admin' : '/')
+      navigate(user?.role === 'ADMIN' ? '/admin' : '/browse')
     } catch {
       setError('Invalid credentials. Please try again.')
     }

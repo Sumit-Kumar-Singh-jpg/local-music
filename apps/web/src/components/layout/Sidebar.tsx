@@ -7,9 +7,9 @@ import { playlistApi } from '../../lib/api'
 import './Sidebar.css'
 
 const NAV_ITEMS = [
-  { to: '/',        icon: '⊞', label: 'Home'    },
-  { to: '/search',  icon: '⌕', label: 'Search'  },
-  { to: '/library', icon: '⊟', label: 'Library' },
+  { to: '/browse',         icon: '⊞', label: 'Home'    },
+  { to: '/browse/search',  icon: '⌕', label: 'Search'  },
+  { to: '/browse/library', icon: '⊟', label: 'Library' },
 ]
 
 const PLAYLIST_COLORS = ['#A855F7', '#EC4899', '#3B82F6', '#10B981', '#F59E0B']
@@ -93,7 +93,7 @@ export default function Sidebar() {
           {playlists.map((pl, i) => (
             <NavLink
               key={pl.id}
-              to={`/playlist/${pl.id}`}
+              to={`/browse/playlist/${pl.id}`}
               className="sidebar-playlist-item"
               title={sidebarCollapsed ? pl.name : ''}
             >

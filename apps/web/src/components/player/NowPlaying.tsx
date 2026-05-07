@@ -152,7 +152,7 @@ export default function NowPlayingBar() {
 
       <div className="now-playing-bar glass-heavy">
         {/* Left: Track info */}
-          <div className="now-playing-left" onClick={() => navigate('/now-playing')}>
+          <div className="now-playing-left" onClick={() => navigate('/browse/now-playing')}>
             <img src={getCoverUrl(track)} alt={track.title} className="now-playing-cover" />
             <div className="now-playing-info">
               <span className="now-playing-title truncate">{track.title}</span>
@@ -265,7 +265,7 @@ export default function NowPlayingBar() {
               {isBuffering ? <div className="spinner-micro" /> : (isPlaying ? '⏸' : '▶')}
             </button>
 
-            <button className="btn-icon" onClick={() => navigate('/now-playing')} title="Full screen">⛶</button>
+            <button className="btn-icon" onClick={() => navigate('/browse/now-playing')} title="Full screen">⛶</button>
           </div>
         </div>
 

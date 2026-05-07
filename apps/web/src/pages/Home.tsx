@@ -16,7 +16,7 @@ export default function Home() {
 
   const handleTrackClick = (t: any, queue: any[]) => {
     play(t, queue)
-    navigate('/now-playing')
+    navigate('/browse/now-playing')
   }
 
 
@@ -49,7 +49,7 @@ export default function Home() {
             <button className="btn-primary btn" onClick={() => featured && handleTrackClick(featured, trending)}>
               Start Listening
             </button>
-            <button className="btn-glass btn" onClick={() => navigate('/search')}>
+            <button className="btn-glass btn" onClick={() => navigate('/browse/search')}>
               Explore Catalogue
             </button>
           </div>
@@ -85,7 +85,7 @@ export default function Home() {
         <section>
           <div className="section-header">
             <h2 className="section-title">Jump Back In</h2>
-            <button className="section-link" onClick={() => navigate('/library')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>View Library</button>
+            <button className="section-link" onClick={() => navigate('/browse/library')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>View Library</button>
           </div>
           <div className="scroll-row">
             {RECENT.map(t => (

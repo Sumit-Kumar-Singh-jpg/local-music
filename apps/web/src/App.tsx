@@ -74,7 +74,10 @@ class ErrorBoundary extends React.Component<
   }
 }
 
+import LandingPage from './pages/LandingPage'
+
 export default function App() {
+  const { user } = useAuthStore()
   const initSync = useSyncStore(s => s.init)
   const destroySync = useSyncStore(s => s.destroy)
 
@@ -88,6 +91,9 @@ export default function App() {
     <BrowserRouter>
       <Modal />
       <Routes>
+        {/* Public Landing Page - Only shown when not logged in */}
+        <Route path="/" element={user ? <Navigate to="/browse" replace /> : <LandingPage />} />
+
         {/* Auth */}
         <Route path="/login" element={<LoginPage />} />
 
@@ -104,7 +110,7 @@ export default function App() {
         </Route>
 
         {/* Main App */}
-        <Route path="/" element={
+        <Route path="/browse" element={
           <PrivateRoute>
             <AppShell />
           </PrivateRoute>
@@ -118,6 +124,9 @@ export default function App() {
           <Route path="now-playing" element={<NowPlaying />} />
           <Route path="settings" element={<Settings />} />
         </Route>
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
     </ErrorBoundary>

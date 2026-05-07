@@ -45,7 +45,7 @@ export default function AdminShell() {
 
         <div className="admin-sidebar-footer">
           <button className="btn-glass" style={{ width: '100%', fontSize: '0.85rem', marginBottom: 8 }}
-            onClick={() => navigate('/')}>
+            onClick={() => navigate('/browse')}>
             ← Back to App
           </button>
           <div className="admin-user">
