@@ -47,6 +47,7 @@ export function downloadAudio(videoId: string, directory: string, progress: (val
         } catch { return reject(new Error('No audio downloaded. Use a non-live video under 30 minutes and 50 MB.')); }
       }
       if (timedOut) return reject(new Error('Download timed out. Try a shorter video.'));
+      console.warn('[YouTube downloader]', stderr.slice(-2000));
       if (/sign in|bot|403|429|not available|unavailable|private|removed|age.restrict/i.test(stderr)) return reject(new Error('YouTube rejected this server download or the video is restricted. No song was added.'));
       reject(new Error('Audio download failed. Use a non-live video under 30 minutes and 50 MB.'));
     });
