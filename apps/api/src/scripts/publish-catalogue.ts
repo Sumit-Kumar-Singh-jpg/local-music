@@ -49,11 +49,7 @@ async function main() {
   }
   const artists = await local.artistProfile.findMany();
   for (const artist of artists) {
-    if (!artist.userId) continue;
-    if (!(await cloud.query('SELECT id FROM "User" WHERE id=$1', [artist.userId])).rowCount) {
-      await upsert('User', { id: artist.userId, email: artist.id + '@catalogue.invalid', username: 'catalogue_' + artist.id, passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'),10), role: 'USER', isApproved: false, createdAt: new Date(), updatedAt: new Date() });
-    }
-    await upsert('ArtistProfile', artist);
+    await upsert('ArtistProfile', { ...artist, userId: null });
   }
   for (const album of await local.album.findMany()) await upsert('Album', album);
   const tracks = await local.track.findMany({ include: { storage: true } });
@@ -83,12 +79,12 @@ async function main() {
     await upsert('SongStorage', { id: storage.id, trackId: track.id, storageType: 'S3', filePath: url, createdAt: storage.createdAt }, 'trackId');
     console.log('Uploaded ' + (++uploaded) + '/' + tracks.filter(t => t.storage).length);
   })));
-  if (!(await cloud.query('SELECT id FROM "User" WHERE username=$1', ['sumit'])).rowCount) {
+  if (!(await cloud.query('SELECT id FROM "User" WHERE username=$1', ['admin'])).rowCount) {
     const password = randomBytes(18).toString('base64url');
     const id = randomUUID();
-    await upsert('User', { id, username: 'sumit', email: 'owner@localmusic.invalid', passwordHash: await bcrypt.hash(password,12), role: 'ADMIN', isApproved: true, createdAt: new Date(), updatedAt: new Date() });
-    await upsert('Profile', { id: randomUUID(), userId: id, handle: 'sumit', displayName: 'Sumit' });
-    fs.appendFileSync('.env.deploy.local', 'CLOUD_ADMIN_USERNAME=sumit\nCLOUD_ADMIN_PASSWORD=' + password + '\n');
+    await upsert('User', { id, username: 'admin', email: 'owner@localmusic.invalid', passwordHash: await bcrypt.hash(password,12), role: 'ADMIN', isApproved: true, createdAt: new Date(), updatedAt: new Date() });
+    await upsert('Profile', { id: randomUUID(), userId: id, handle: 'admin', displayName: 'Admin' });
+    fs.appendFileSync('.env.deploy.local', 'CLOUD_ADMIN_USERNAME=admin\nCLOUD_ADMIN_PASSWORD=' + password + '\n');
   }
   console.log('Cloud catalogue ready: ' + uploaded + ' tracks. Existing listener accounts were not uploaded.');
 }
