@@ -3,6 +3,7 @@ import { Play, Pause, Music2, RefreshCw } from 'lucide-react'
 import { usePlayerStore, normalizeTrack } from '../store/playerStore'
 import { musicApi } from '../lib/api'
 import TrackActions from '../components/ui/TrackActions'
+import AddYouTube from '../components/ui/AddYouTube'
 import type { Track } from '@local-music/shared'
 
 export default function Home() {
@@ -23,6 +24,7 @@ export default function Home() {
       <div><h1>Your Music</h1><p className="text-secondary">{loading ? 'Loading catalogue...' : `${tracks.length} tracks in rotation`}</p></div>
       <button className="btn btn-icon" title="Refresh catalogue" aria-label="Refresh catalogue" onClick={load}><RefreshCw size={19} /></button>
     </div>
+    <AddYouTube onAdded={load} />
     {error && <p role="alert">{error}</p>}
     {!loading && !error && tracks.length === 0 && <div className="catalogue-empty"><Music2 size={36} /><h2>No music yet</h2><p className="text-secondary">Your catalogue is empty.</p></div>}
     <div className="catalogue-grid">

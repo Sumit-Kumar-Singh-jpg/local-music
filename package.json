@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "postinstall": "node scripts/install-downloader.cjs",
     "dev": "turbo run dev",
     "clean": "npx kill-port 3000 3001",
     "dev:api": "turbo run dev --filter @local-music/api",
@@ -12,7 +13,7 @@
     "lint": "turbo run lint",
     "infra:up": "docker-compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker-compose -f infra/docker-compose.yml down",
-    "test": "node --import tsx --test apps/api/src/app.test.ts",
+    "test": "node --import tsx --test apps/api/src/app.test.ts apps/api/src/youtube.test.ts",
     "test:integration": "node --import tsx --test apps/api/src/live.integration.test.ts",
     "typecheck": "tsc -p apps/api/tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit && tsc -p apps/mobile/tsconfig.json --noEmit"
   },

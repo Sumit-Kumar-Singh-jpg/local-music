@@ -112,6 +112,12 @@ export const playlistApi = {
     }),
 }
 
+export const youtubeApi = {
+  task: (id: string) => request<{ task: { id: string; status: string; progress: number; error?: string }; track?: any }>('/youtube/tasks/' + encodeURIComponent(id)),
+  import: (url: string) => request<{ track?: any; added: boolean; task?: { id: string } }>('/youtube/import', { method: 'POST', body: JSON.stringify({ url }) }),
+  search: (q: string) => request<{ configured: boolean; results: Array<{ youtubeId: string; title: string; artistName: string; cover: string; url: string }> }>('/youtube/search?q=' + encodeURIComponent(q)),
+}
+
 // ── Users ─────────────────────────────────────────────────────────────────
 export const userApi = {
   getProfile: () =>

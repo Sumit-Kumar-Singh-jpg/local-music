@@ -10,6 +10,7 @@ export interface Track {
   cover?: string;      // URL to cover art
   coverUrl?: string;   // Local or specific cover URL
   spotifyId?: string;  // Unique ID for duplicate check
+  youtubeId?: string;
   audioUrl: string;
   hifi?: boolean;      // Whether HiFi is available
   highQualityUrl?: string;

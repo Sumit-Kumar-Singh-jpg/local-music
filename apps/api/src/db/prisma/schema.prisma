@@ -82,6 +82,7 @@ model Track {
   coverUrl        String?
   genre           String?
   spotifyId       String?  @unique
+  youtubeId       String?  @unique
   highQualityUrl  String?
   losslessUrl     String?
   playCount       Int      @default(0)
@@ -154,6 +155,8 @@ model Session {
 model IngestionTask {
   id              String   @id @default(uuid())
   url             String
+  userId          String?
+  trackId         String?
   status          String   // PENDING, RUNNING, COMPLETED, FAILED, STOPPED
   progress        Int      @default(0)
   totalTracks     Int      @default(0)

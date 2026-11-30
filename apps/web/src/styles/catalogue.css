@@ -1,4 +1,11 @@
 .route-page, .catalogue-page { min-width: 0; width: 100%; }
+.youtube-import-form { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; max-width: 760px; padding: 16px 0; border-block: 1px solid #303136; }
+.youtube-import-fields { display: flex; gap: 12px; }
+.youtube-import-fields input { flex: 1; min-width: 0; }
+.youtube-import-form progress { width: 100%; accent-color: #ffbf69; }
+.youtube-import-form [role="alert"] { color: #ffb4a6; }
+.youtube-import-form [role="status"] { color: #a7e8ce; }
+@media (max-width: 600px) { .youtube-import-fields { flex-direction: column; } }
 .track-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .playlist-picker { position: relative; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
 .playlist-picker select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }

@@ -10,6 +10,7 @@ import { authRoutes } from './routes/auth';
 import { AuthService, JWT_SECRET } from './services/authService';
 import { z } from 'zod';
 import { albumsRoutes } from './routes/albums';
+import { youtubeRoutes } from './routes/youtube';
 import { searchRoutes } from './routes/search';
 import { tracksRoutes } from './routes/tracks';
 import { artistsRoutes } from './routes/artists';
@@ -111,6 +112,7 @@ export const buildApp = async () => {
   // 6. Routes
   await app.register(authRoutes, { prefix: '/api/auth' });
   await app.register(musicRoutes, { prefix: '/api/music' });
+  await app.register(youtubeRoutes, { prefix: '/api/youtube' });
   await app.register(searchRoutes, { prefix: '/api/search' });
   await app.register(tracksRoutes, { prefix: '/api/tracks' });
   await app.register(albumsRoutes, { prefix: '/api/albums' });
