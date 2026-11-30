@@ -4,6 +4,21 @@ import { prisma } from '../db/client';
 import { z } from 'zod';
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'stream';
+
+async function sendRemote(url: string, request: any, reply: any) {
+  const response = await fetch(url, {
+    headers: request.headers.range ? { Range: request.headers.range } : {},
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!response.ok) return reply.status(response.status).send({ error: 'Media unavailable' });
+  for (const header of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified']) {
+    const value = response.headers.get(header);
+    if (value) reply.header(header, value);
+  }
+  reply.status(response.status);
+  return response.body ? reply.send(Readable.fromWeb(response.body as any)) : reply.send();
+}
 
 const idParamSchema = z.object({
   id: z.string(),
@@ -24,7 +39,7 @@ export const musicRoutes = async (app: FastifyInstance) => {
   app.get('/:id/cover', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
     const track = await prisma.track.findUnique({ where: { id }, select: { coverUrl: true } });
-    if (track?.coverUrl?.startsWith('https://')) return reply.redirect(track.coverUrl);
+    if (track?.coverUrl?.startsWith('https://')) return sendRemote(track.coverUrl, request, reply);
     const storage = await prisma.songStorage.findUnique({ where: { trackId: id } });
     if (!storage) return reply.status(404).send({ error: 'Not found' });
 
@@ -59,7 +74,7 @@ export const musicRoutes = async (app: FastifyInstance) => {
         request.log.error(`[Stream FAILED] Track ID ${id} not found in SongStorage DB`);
         return reply.status(404).send({ error: 'Track storage not found' });
       }
-      if (storage.storageType === 'S3' && storage.filePath.startsWith('https://')) return reply.redirect(storage.filePath);
+      if (storage.storageType === 'S3' && storage.filePath.startsWith('https://')) return sendRemote(storage.filePath, request, reply);
 
       let filePath = storage.filePath;
       // Ensure absolute path

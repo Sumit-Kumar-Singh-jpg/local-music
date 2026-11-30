@@ -10,6 +10,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NPM_CONFIG_INCLUDE
+        value: dev
       - key: AUTO_APPROVE_USERS
         value: "true"
       - key: DATABASE_URL

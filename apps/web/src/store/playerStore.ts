@@ -69,8 +69,8 @@ export const normalizeTrack = (raw: any): Track => {
     artistName: raw.artistName || (typeof raw.artist === 'object' ? raw.artist?.name : raw.artist) || 'Unknown Artist',
     albumTitle: raw.albumTitle || raw.album?.title || 'Unknown Album',
     duration,
-    audioUrl: mediaUrl(raw.audioUrl || `/api/music/${id}/stream`),
-    cover: mediaUrl(raw.cover || raw.coverUrl || (raw.album?.coverArt) || `/api/music/${id}/cover`)
+    audioUrl: mediaUrl(raw.audioUrl?.includes('.storage.') ? `/api/music/${id}/stream` : raw.audioUrl || `/api/music/${id}/stream`),
+    cover: mediaUrl(raw.coverUrl?.includes('.storage.') ? `/api/music/${id}/cover` : raw.cover || raw.coverUrl || (raw.album?.coverArt) || `/api/music/${id}/cover`)
   }
 }
 

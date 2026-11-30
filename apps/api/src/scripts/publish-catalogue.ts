@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import dns from 'dns';
 import pg from 'pg';
+import pLimit from 'p-limit';
 config({ path: '.env.deploy.local' });
 const resolver = new dns.Resolver();
 resolver.setServers(['1.1.1.1']);
@@ -56,10 +57,12 @@ async function main() {
   for (const album of await local.album.findMany()) await upsert('Album', album);
   const tracks = await local.track.findMany({ include: { storage: true } });
   let uploaded = 0;
-  for (const track of tracks) {
-    if (!track.storage) continue;
+  const limit = pLimit(4);
+  await Promise.all(tracks.map(track => limit(async () => {
+    if (!track.storage) return;
+    if ((await cloud.query('SELECT id FROM "SongStorage" WHERE "trackId"=$1', [track.id])).rowCount) { uploaded++; return; }
     const file = path.isAbsolute(track.storage.filePath) ? track.storage.filePath : path.resolve('apps/api/media', track.storage.filePath);
-    if (!fs.existsSync(file) || !fs.statSync(file).size) continue;
+    if (!fs.existsSync(file) || !fs.statSync(file).size) return;
     const ext = path.extname(file).toLowerCase();
     const key = 'audio/' + track.id + ext;
     await s3.send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key, Body: fs.createReadStream(file), ContentLength: fs.statSync(file).size, ContentType: ext === '.mp3' ? 'audio/mpeg' : ext === '.flac' ? 'audio/flac' : 'audio/mp4' }));
@@ -78,7 +81,7 @@ async function main() {
     await upsert('Track', { ...data, audioUrl: url, coverUrl });
     await upsert('SongStorage', { id: storage.id, trackId: track.id, storageType: 'S3', filePath: url, createdAt: storage.createdAt }, 'trackId');
     console.log('Uploaded ' + (++uploaded) + '/' + tracks.filter(t => t.storage).length);
-  }
+  })));
   if (!(await cloud.query('SELECT id FROM "User" WHERE username=$1', ['sumit'])).rowCount) {
     const password = randomBytes(18).toString('base64url');
     const id = randomUUID();
