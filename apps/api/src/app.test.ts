@@ -19,6 +19,7 @@ test('API validation, authorization, album contract and serialization', async ()
     assert.equal((await app.inject({ method: 'POST', url: '/api/playlists', headers, payload: { name: '' } })).statusCode, 400);
     const me = await app.inject({ url: '/api/auth/me', headers });
     assert.equal(me.statusCode, 200);
+    assert.equal(me.headers['cross-origin-resource-policy'], 'cross-origin');
     assert.equal(me.json().user.passwordHash, undefined);
     assert.equal((await app.inject({ url: '/api/albums/missing' })).statusCode, 404);
   } finally {

@@ -47,12 +47,21 @@ Expo regenerates route declarations when its dev server starts.
 ## Still unfinished
 
 This is not full completion of the aspirational PRD.
-Several redesigned web screens still contain demo content and controls that need backend integration.
+Some settings and administrative controls still need backend integration.
 Password reset has no email delivery; offline downloads, listening history, recommendations,
 podcasts, social features and desktop packaging are not complete.
-Native mobile builds, browser visual checks, audio decoding/listening on devices and
-production container deployment still require verification.
-Search currently requires Elasticsearch. Ingestion depends on external downloader tools and services.
+Native mobile builds, listening on physical devices and production container deployment still require verification.
+Search now uses PostgreSQL and does not require a hosted Elasticsearch instance.
+Ingestion depends on external downloader tools and services.
+
+## Hosted Deployment
+
+The frontend is at https://local-music-web.onrender.com and the API at
+https://local-music-api.onrender.com. Both use free Render hosting; PostgreSQL and 37 tracks
+with cover images are stored on free Neon services. Public registration is enabled.
+Hosted browser checks cover signup, search, playlist persistence, like/unlike persistence,
+HTTP byte-range streaming, actual audio playback and responsive desktop/mobile layout.
+Cloud administrator credentials are in the ignored .env.deploy.local file.
 
 ## Checks
 
