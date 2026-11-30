@@ -25,7 +25,7 @@ export function downloadAudio(videoId: string, directory: string, progress: (val
     const binary = process.env.YT_DLP_BINARY || (fs.existsSync(bundled) ? bundled : process.platform === 'win32' ? 'python' : 'python3');
     const prefix = binary === 'python' || binary === 'python3' ? ['-m', 'yt_dlp'] : [];
     const args = [
-      ...prefix, '--no-playlist', '--quiet', '--no-warnings', '--no-progress', '--write-info-json',
+      ...prefix, '--no-playlist', '--quiet', '--no-progress', '--write-info-json',
       '--format', 'bestaudio[ext=m4a]/bestaudio', '--output', path.join(directory, 'audio.%(ext)s'),
       '--max-filesize', '50M', '--match-filters', 'duration <= 1800 & !is_live',
       '--socket-timeout', '20', '--retries', '2', '--fragment-retries', '2', '--js-runtimes', 'node',
@@ -48,6 +48,7 @@ export function downloadAudio(videoId: string, directory: string, progress: (val
       }
       if (timedOut) return reject(new Error('Download timed out. Try a shorter video.'));
       console.warn('[YouTube downloader]', stderr.slice(-2000));
+      if (/Failed to extract any player response/i.test(stderr)) return reject(new Error('YouTube could not provide this video to the server. The video may be restricted or this server may be blocked. No song was added.'));
       if (/sign in|bot|403|429|not available|unavailable|private|removed|age.restrict/i.test(stderr)) return reject(new Error('YouTube rejected this server download or the video is restricted. No song was added.'));
       reject(new Error('Audio download failed. Use a non-live video under 30 minutes and 50 MB.'));
     });

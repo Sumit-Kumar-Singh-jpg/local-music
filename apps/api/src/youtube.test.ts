@@ -60,3 +60,13 @@ test('YouTube server blocks are reported as failures rather than empty tracks', 
   try { await assert.rejects(downloadAudio('BaW_jenozKc', os.tmpdir(), () => {}), /YouTube rejected this server/); }
   finally { stub.mock.restore(); }
 });
+
+test('Missing YouTube responses explain server restrictions without blaming audio limits', async () => {
+  const stub = mock.method(childProcess, 'spawn', () => {
+    const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough(), kill: () => true });
+    process.nextTick(() => { child.stderr.write('ERROR: Failed to extract any player response'); child.emit('close', 1); });
+    return child as any;
+  });
+  try { await assert.rejects(downloadAudio('BaW_jenozKc', os.tmpdir(), () => {}), /server may be blocked/); }
+  finally { stub.mock.restore(); }
+});
