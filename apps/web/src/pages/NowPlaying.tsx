@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react'
+import { useLibraryStore } from '../store/libraryStore'
+import React, { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import {
@@ -20,7 +21,7 @@ import {
   Volume2,
 } from 'lucide-react'
 import { usePlayerStore, normalizeTrack, getCoverUrl, formatTime } from '../store/playerStore'
-import { libraryApi } from '../lib/api'
+
 
 
 
@@ -51,40 +52,18 @@ export default function NowPlaying() {
     toggleRepeat,
   } = usePlayerStore()
 
-  const [likedSet, setLikedSet] = useState<Set<string>>(new Set())
+  const likes = useLibraryStore(s => s.likes)
+  const likedSet = new Set(likes.map(t => t.id))
 
   // Fetch liked tracks to sync heart state
   useEffect(() => {
-    libraryApi.getLikedTracks()
-      .then(res => {
-        if (res.tracks) {
-          setLikedSet(new Set(res.tracks.map((t: any) => t.id)))
-        }
-      })
-      .catch(console.error)
+    useLibraryStore.getState().load().catch(console.error)
   }, [])
 
   const toggleLike = async (trackId: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation()
-    try {
-      if (likedSet.has(trackId)) {
-        await libraryApi.unlikeTrack(trackId)
-        setLikedSet(prev => {
-          const nextSet = new Set(prev)
-          nextSet.delete(trackId)
-          return nextSet
-        })
-      } else {
-        await libraryApi.likeTrack(trackId)
-        setLikedSet(prev => {
-          const nextSet = new Set(prev)
-          nextSet.add(trackId)
-          return nextSet
-        })
-      }
-    } catch (err) {
-      console.error('Failed to toggle like:', err)
-    }
+    e?.stopPropagation()
+    try { await useLibraryStore.getState().toggleLike(trackId) }
+    catch (error) { console.error(error) }
   }
 
   const activeTrack = normalizeTrack(track || { id: '', title: 'Nothing playing', duration: 0 })

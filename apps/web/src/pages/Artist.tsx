@@ -1,3 +1,4 @@
+import { useLibraryStore } from '../store/libraryStore'
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
@@ -12,7 +13,7 @@ import {
 } from 'lucide-react'
 import { usePlayerStore, normalizeTrack, formatTime } from '../store/playerStore'
 import { useAuthStore } from '../store/authStore'
-import { musicApi, libraryApi } from '../lib/api'
+import { musicApi } from '../lib/api'
 
 
 
@@ -43,7 +44,8 @@ export default function Artist() {
   const [topTracks, setTopTracks] = useState<any[]>([])
   const [albums, setAlbums] = useState<any[]>([])
   const [following, setFollowing] = useState(false)
-  const [likedSet, setLikedSet] = useState<Set<string>>(new Set())
+  const likes = useLibraryStore(s => s.likes)
+  const likedSet = new Set(likes.map(t => t.id))
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'Popular' | 'Albums' | 'Singles' | 'About'>('Popular')
 
@@ -62,36 +64,13 @@ export default function Artist() {
       .catch(() => { setArtist(null); setTopTracks([]); setAlbums([]); setLoading(false) })
 
     // Fetch liked tracks
-    libraryApi.getLikedTracks()
-      .then(res => {
-        if (res.tracks) {
-          setLikedSet(new Set(res.tracks.map((t: any) => t.id)))
-        }
-      })
-      .catch(console.error)
+    useLibraryStore.getState().load().catch(console.error)
   }, [id])
 
   const toggleLike = async (trackId: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation()
-    try {
-      if (likedSet.has(trackId)) {
-        await libraryApi.unlikeTrack(trackId)
-        setLikedSet(prev => {
-          const nextSet = new Set(prev)
-          nextSet.delete(trackId)
-          return nextSet
-        })
-      } else {
-        await libraryApi.likeTrack(trackId)
-        setLikedSet(prev => {
-          const nextSet = new Set(prev)
-          nextSet.add(trackId)
-          return nextSet
-        })
-      }
-    } catch (err) {
-      console.error('Failed to toggle like:', err)
-    }
+    e?.stopPropagation()
+    try { await useLibraryStore.getState().toggleLike(trackId) }
+    catch (error) { console.error(error) }
   }
 
   const handleTrackClick = (t: any) => {
