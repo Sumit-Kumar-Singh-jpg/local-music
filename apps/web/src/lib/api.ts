@@ -2,7 +2,9 @@
  * API Client — talks to Fastify backend at :3001 via Vite proxy at /api/*
  */
 
-const BASE = '/api'
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+const BASE = API_BASE
+export const mediaUrl = (url: string) => url.startsWith('/api/') ? API_BASE + url.slice(4) : url
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const authState = JSON.parse(localStorage.getItem('local-music-auth') || '{}')
@@ -59,7 +61,7 @@ export const musicApi = {
     request<{ track: any }>(`/music/${id}`),
 
   getAlbum: (id: string) =>
-    request<{ album: any }>(`/tracks/album/${id}`),
+    request<{ album: any }>(`/albums/${id}`),
 
   getArtist: (id: string) =>
     request<{ artist: any }>(`/artists/${id}`),
@@ -85,6 +87,7 @@ export const libraryApi = {
 
 // ── Playlists ─────────────────────────────────────────────────────────────
 export const playlistApi = {
+  delete: (id: string) => request<{ success: boolean }>(`/playlists/${id}`, { method: 'DELETE' }),
   list: () =>
     request<{ playlists: any[] }>('/playlists'),
 
@@ -171,6 +174,6 @@ export const adminApi = {
 
 // ── Health ────────────────────────────────────────────────────────────────
 export const healthCheck = () =>
-  fetch('/health', { signal: AbortSignal.timeout(3000) })
+  fetch(API_BASE.replace(/\/api$/, '') + '/health', { signal: AbortSignal.timeout(65000) })
     .then(r => r.json() as Promise<{ status: string; timestamp: string }>)
     .catch(() => ({ status: 'offline', timestamp: '' }))

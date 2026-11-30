@@ -1,5 +1,8 @@
-/* ── Cosmic Design Tokens (Stitch Inspired) ── */
 @import url('./styles/designTokens.css');
+@import url('./styles/catalogue.css');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
   /* Colors - Solaris High-Fidelity Mapping */

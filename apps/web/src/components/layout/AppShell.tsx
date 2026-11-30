@@ -11,9 +11,7 @@ export default function AppShell() {
         <Sidebar />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
           <TopBar />
-          <main className="main-content fade-in" style={{ 
-            paddingBottom: 'calc(var(--player-height) + var(--space-4))'
-          }}>
+          <main className="main-content fade-in">
             <Outlet />
           </main>
         </div>

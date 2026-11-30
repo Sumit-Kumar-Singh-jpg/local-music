@@ -3,7 +3,8 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../db/client';
 import { Role } from '@prisma/client';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-change-me';
+export const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'local-music-development-only');
+if (!JWT_SECRET) throw new Error('JWT_SECRET is required in production');
 
 export class AuthService {
   static async hashPassword(password: string): Promise<string> {
@@ -22,8 +23,10 @@ export class AuthService {
   static async createUser(data: { name: string; email: string; passwordHash: string; username: string }) {
     return prisma.user.create({
       data: {
-        ...data,
-        isApproved: false,
+        email: data.email,
+        username: data.username,
+        passwordHash: data.passwordHash,
+        isApproved: process.env.AUTO_APPROVE_USERS === 'true',
         profile: {
           create: {
             handle: data.username,

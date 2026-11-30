@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
 import { useSyncStore } from './store/syncStore'
 
@@ -74,6 +74,8 @@ class ErrorBoundary extends React.Component<
   }
 }
 
+const Router = import.meta.env.PROD ? HashRouter : BrowserRouter
+
 export default function App() {
   const initSync = useSyncStore(s => s.init)
   const destroySync = useSyncStore(s => s.destroy)
@@ -85,7 +87,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-    <BrowserRouter>
+    <Router>
       <Modal />
       <Routes>
         {/* Auth */}
@@ -119,7 +121,7 @@ export default function App() {
           <Route path="settings" element={<Settings />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </Router>
     </ErrorBoundary>
   )
 }

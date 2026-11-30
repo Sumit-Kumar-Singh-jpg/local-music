@@ -7,6 +7,7 @@ const storageCache = new Map<string, SongStorage>();
 export class MusicService {
   static async getTrending(limit = 20) {
     return prisma.track.findMany({
+      where: { OR: [{ storage: { isNot: null } }, { audioUrl: { startsWith: 'http' } }] },
       take: limit,
       orderBy: {
         playCount: 'desc',

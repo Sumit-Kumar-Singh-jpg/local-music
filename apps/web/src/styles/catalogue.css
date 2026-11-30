@@ -1,0 +1,55 @@
+.route-page, .catalogue-page { min-width: 0; width: 100%; }
+.track-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.playlist-picker { position: relative; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
+.playlist-picker select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.saved-track, .saved-playlist { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #303136; padding: 12px 0; min-width: 0; }
+.saved-track-play, .saved-playlist a { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: none; }
+.saved-track-play span, .saved-playlist a span { min-width: 0; }
+.saved-track strong, .saved-track small, .saved-playlist strong, .saved-playlist small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-track small, .saved-playlist small { color: #a9adb5; }
+.library-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.library-tabs [aria-selected="true"] { border-color: #ffbf69; color: #ffbf69; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 768px) { .now-playing-left .track-actions .playlist-picker { display: none; } .saved-track { flex-wrap: wrap; } .catalogue-page .section-header { flex-wrap: wrap; } }
+.catalogue-page { display: flex; flex-direction: column; gap: 24px; }
+.catalogue-page h1 { font-size: 28px; line-height: 1.3; font-weight: 700; }
+.catalogue-page .section-header { margin: 0; gap: 16px; }
+.catalogue-page .section-header p { margin-top: 6px; font-size: 14px; }
+.catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 24px 18px; }
+.catalogue-track { min-width: 0; background: none; border: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.catalogue-cover { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: #232427; display: grid; place-items: center; }
+.catalogue-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.catalogue-fallback { color: #71747c; }
+.catalogue-play { position: absolute; bottom: 12px; right: 12px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: #121212; background: #ffbf69; opacity: 0; transition: opacity 160ms ease; }
+.catalogue-track:hover .catalogue-play, .catalogue-track:focus-visible .catalogue-play { opacity: 1; }
+.catalogue-title, .catalogue-artist { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catalogue-title { margin-top: 12px; font-size: 14px; font-weight: 650; }
+.catalogue-artist { margin-top: 4px; color: #a9adb5; font-size: 13px; }
+.catalogue-empty { padding: 64px 16px; display: grid; justify-items: center; gap: 12px; text-align: center; }
+.catalogue-search { display: flex; align-items: center; gap: 12px; padding: 14px 16px; max-width: 600px; background: #202124; border: 1px solid #383a3e; border-radius: 8px; }
+.catalogue-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
+.catalogue-result { display: flex; width: 100%; align-items: center; gap: 16px; text-align: left; padding: 14px 12px; background: none; border: 0; color: inherit; border-bottom: 1px solid #292a2d; font: inherit; cursor: pointer; }
+.catalogue-result:hover { background: #202124; }
+.catalogue-result > span:first-of-type { flex: 1; min-width: 0; }
+.catalogue-result strong, .catalogue-result small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catalogue-result small { color: #a9adb5; margin-top: 4px; }
+.app-layout > div { min-width: 0; }
+.main-content { padding-bottom: 24px; }
+.route-page > .fixed.inset-0 { position: static; min-height: 300px; }
+@media (max-width: 1100px) {
+  .now-playing-bar { grid-template-columns: minmax(150px, 1fr) minmax(230px, 1.3fr) minmax(120px, 1fr); gap: 12px; }
+  .volume-bar-container, .volume-input { width: 70px; }
+  .route-page .grid { min-width: 0; }
+}
+@media (max-width: 768px) {
+  .catalogue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+  .catalogue-page h1 { font-size: 24px; }
+  .catalogue-play { opacity: 1; width: 34px; height: 34px; bottom: 8px; right: 8px; }
+  .sidebar { width: 60px !important; padding-inline: 8px; }
+  .sidebar-header { justify-content: center; }
+  .sidebar-logo { gap: 0; }
+  .sidebar-playlist-item > .truncate, .sidebar-user > .btn-icon, .sidebar-admin-btn { display: none; }
+  .sidebar-link, .sidebar-playlist-item { justify-content: center; padding-inline: 0; }
+  .now-playing-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .now-playing-left .now-playing-heart { display: none; }
+}

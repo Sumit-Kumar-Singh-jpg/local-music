@@ -1,8 +1,113 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { motion } from 'motion/react'
+import { Circle, Eye, EyeOff } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import { authApi } from '../lib/api'
 import './Login.css'
+
+const Chrome = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="4" />
+    <line x1="21.17" y1="8" x2="12" y2="8" />
+    <line x1="3.95" y1="6.06" x2="8.54" y2="14" />
+    <line x1="10.88" y1="21.94" x2="15.46" y2="14" />
+  </svg>
+)
+
+const Github = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+    <path d="M9 18c-4.51 2-5-2-7-2" />
+  </svg>
+)
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.15,
+      delayChildren: 0.2,
+    },
+  },
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+}
+
+interface InputGroupProps {
+  label: string
+  type?: string
+  placeholder?: string
+  value: string
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
+  icon?: ReactNode
+  onIconClick?: () => void
+  required?: boolean
+}
+
+function InputGroup({
+  label,
+  type = 'text',
+  placeholder,
+  value,
+  onChange,
+  icon,
+  onIconClick,
+  required = false,
+}: InputGroupProps) {
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-medium text-white">{label}</label>
+      <div className="relative">
+        <input
+          type={type}
+          placeholder={placeholder}
+          value={value}
+          onChange={onChange}
+          required={required}
+          className="w-full bg-[#1A1A1A] rounded-xl h-11 px-4 text-white placeholder:text-white/20 focus:ring-2 focus:ring-white/20 focus:outline-none transition"
+        />
+        {icon && (
+          <button
+            type="button"
+            onClick={onIconClick}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition"
+          >
+            {icon}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+interface SocialButtonProps {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  onClick?: () => void
+}
+
+function SocialButton({
+  icon: Icon,
+  label,
+  onClick,
+}: SocialButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center justify-center gap-2 bg-black border border-white/10 rounded-xl hover:bg-white/5 h-11 transition text-white text-sm font-medium"
+    >
+      <Icon className="w-4 h-4" />
+      {label}
+    </button>
+  )
+}
 
 export default function LoginPage() {
   const { login, register, isLoading } = useAuthStore()
@@ -14,7 +119,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
-  const [showPass, setShowPass] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -34,7 +139,7 @@ export default function LoginPage() {
     if (tab === 'signup') {
       try {
         await register(name || username, identifier, password, username)
-        setSuccess('Account created! Your account is now pending manual approval by an admin. You will be able to log in once approved.')
+        setSuccess('Account created. You can now sign in.')
         // Clear form
         setName('')
         setUsername('')
@@ -56,117 +161,256 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-page">
-      {/* Left panel */}
-      <div className="login-left">
-        <div className="login-bg-blob login-blob1" />
-        <div className="login-bg-blob login-blob2" />
-        <div className="login-hero-card glass">
-          <div className="login-music-icon">♪</div>
-          <h1 className="login-tagline gradient-text">Your music.<br />Your world.</h1>
-          <div className="login-features">
-            {['🎵 100M+ tracks', '🎧 HiFi Audio Quality', '📱 All your devices'].map(f => (
-              <span key={f} className="login-feature-chip glass">{f}</span>
-            ))}
-          </div>
-        </div>
+    <div className="flex h-screen bg-black text-white font-sans antialiased p-2 gap-2">
+      {/* Left column — video + brand */}
+      <div className="w-[52%] lg:flex hidden flex-col justify-end p-12 rounded-3xl overflow-hidden h-full relative">
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover"
+        >
+          <source
+            src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260506_081238_406ed0e3-5d83-436e-a512-0bbff7ec5b95.mp4"
+            type="video/mp4"
+          />
+        </video>
+
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="relative z-10 space-y-4"
+        >
+          <motion.div variants={itemVariants} className="flex items-center gap-2">
+            <Circle className="w-6 h-6 text-white" />
+            <span className="text-lg font-medium text-white">Local Music</span>
+          </motion.div>
+          <motion.h2 variants={itemVariants} className="text-4xl font-medium text-white">
+            Welcome back.
+          </motion.h2>
+          <motion.p variants={itemVariants} className="text-white/60 text-sm">
+            Your music, your world. Always free.
+          </motion.p>
+        </motion.div>
       </div>
 
-      {/* Right panel */}
-      <div className="login-right">
-        <div className="login-form-wrap">
-          <div className="login-logo">
-            <span style={{ fontSize: '2rem', background: 'var(--grad-primary)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>♪</span>
-            <span className="gradient-text" style={{ fontSize: '1.5rem', fontWeight: 800 }}>Local Music</span>
+      {/* Right column — form */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.8 }}
+        className="flex-1 flex items-center justify-center py-12 px-4 sm:px-12 lg:px-16 xl:px-24 overflow-y-auto"
+      >
+        <div className="w-full max-w-xl space-y-8">
+          {/* Header */}
+          <div>
+            <div className="flex items-center gap-2 mb-6 lg:hidden">
+              <Circle className="w-6 h-6 text-white" />
+              <span className="text-lg font-medium text-white">Local Music</span>
+            </div>
+            <h1 className="text-3xl font-medium tracking-tight text-white">
+              {tab === 'signin' ? 'Sign In' : tab === 'forgot' ? 'Reset Password' : 'Create an Account'}
+            </h1>
+            <p className="text-white/40 text-sm mt-2">
+              {tab === 'signin' ? 'Good to have you back.' : tab === 'forgot' ? 'Enter your details to reset password.' : 'Join Local Music today.'}
+            </p>
           </div>
 
-          <div className="login-tabs">
-            {(['signin', 'signup'] as const).map(t => (
+          {/* Social buttons */}
+          {tab !== 'forgot' && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <SocialButton icon={Chrome} label="Google" onClick={() => {}} />
+                <SocialButton icon={Github} label="GitHub" onClick={() => {}} />
+              </div>
+
+              {/* Divider */}
+              <div className="flex items-center justify-center">
+                <div className="flex-1 h-px bg-white/10" />
+                <span className="bg-black px-4 text-xs text-white/40 uppercase tracking-widest">
+                  Or
+                </span>
+                <div className="flex-1 h-px bg-white/10" />
+              </div>
+            </>
+          )}
+
+          {/* Tabs header for Sign In / Sign Up */}
+          {tab !== 'forgot' && (
+            <div className="flex bg-[#1A1A1A] border border-white/10 rounded-xl p-1">
               <button
-                key={t}
-                className={`login-tab${tab === t ? ' active' : ''}`}
-                onClick={() => setTab(t)}
+                type="button"
+                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
+                  tab === 'signin' ? 'bg-white text-black' : 'text-white/60 hover:text-white'
+                }`}
+                onClick={() => {
+                  setTab('signin')
+                  setError('')
+                  setSuccess('')
+                }}
               >
-                {t === 'signin' ? 'Sign In' : 'Create Account'}
+                Sign In
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
+                  tab === 'signup' ? 'bg-white text-black' : 'text-white/60 hover:text-white'
+                }`}
+                onClick={() => {
+                  setTab('signup')
+                  setError('')
+                  setSuccess('')
+                }}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
 
-          <h2 className="login-heading">
-            {tab === 'signin' ? 'Welcome back' : tab === 'forgot' ? 'Reset Password' : 'Join Local Music'}
-          </h2>
-
-          <form className="login-form" onSubmit={handleSubmit}>
+          {/* Form fields */}
+          <form onSubmit={handleSubmit} className="space-y-5">
             {tab === 'signup' && (
               <>
-                <div className="login-field">
-                  <label className="login-label">Full Name</label>
-                  <input className="input-glass" type="text" placeholder="Full name" value={name} onChange={e => setName(e.target.value)} required={tab === 'signup'} />
-                </div>
-                <div className="login-field">
-                  <label className="login-label">Username</label>
-                  <input className="input-glass" type="text" placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} required={tab === 'signup'} />
-                </div>
+                <InputGroup
+                  label="Full Name"
+                  type="text"
+                  placeholder="Full name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+                <InputGroup
+                  label="Username"
+                  type="text"
+                  placeholder="Username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                />
               </>
             )}
-            <div className="login-field">
-              <label className="login-label">{tab === 'signup' ? 'Email Address' : 'Email or username'}</label>
-              <input
-                className="input-glass"
-                type={tab === 'signup' ? 'email' : 'text'}
-                placeholder={tab === 'signup' ? "you@example.com" : "you@example.com or username"}
-                value={identifier}
-                onChange={e => setIdentifier(e.target.value)}
-                required
-              />
-            </div>
-            
+
+            <InputGroup
+              label={tab === 'signup' ? 'Email Address' : 'Email or username'}
+              type={tab === 'signup' ? 'email' : 'text'}
+              placeholder={tab === 'signup' ? 'you@example.com' : 'you@example.com or username'}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              required
+            />
+
             {tab !== 'forgot' && (
-              <div className="login-field">
-                <label className="login-label">Password</label>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    className="input-glass"
-                    type={showPass ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    required
-                  />
-                  <button type="button" className="login-eye" onClick={() => setShowPass(s => !s)}>
-                    {showPass ? '🙈' : '👁'}
-                  </button>
-                </div>
+              <div className="space-y-2">
+                <InputGroup
+                  label="Password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  icon={
+                    showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )
+                  }
+                  onIconClick={() => setShowPassword(!showPassword)}
+                />
                 {tab === 'signin' && (
-                  <a href="#" className="login-forgot" onClick={(e) => { e.preventDefault(); setTab('forgot') }}>Forgot password?</a>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTab('forgot')
+                        setError('')
+                        setSuccess('')
+                      }}
+                      className="text-xs text-white/40 hover:text-white transition bg-transparent border-none p-0 cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
                 )}
               </div>
             )}
 
-            {error && <div className="login-error">{error}</div>}
-            {/* Using inline style for success to match minimal design immediately */}
-            {success && <div className="login-error" style={{ background: '#05966933', color: '#34d399', border: '1px solid #05966955' }}>{success}</div>}
+            {/* Notifications */}
+            {error && (
+              <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-xs text-red-400">
+                {error}
+              </div>
+            )}
+            {success && (
+              <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 text-xs text-emerald-400 font-medium">
+                {success}
+              </div>
+            )}
 
-            <button type="submit" className="btn-primary login-submit" disabled={isLoading}>
+            {/* Submit */}
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-14 bg-white text-black font-semibold rounded-xl hover:bg-white/90 active:scale-[0.98] transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-base"
+            >
               {isLoading ? 'Loading…' : tab === 'signin' ? 'Sign In' : tab === 'forgot' ? 'Send Reset Link' : 'Create Account'}
             </button>
-            
+
             {tab === 'forgot' && (
-              <button type="button" className="btn-glass login-submit" style={{ marginTop: '8px' }} onClick={() => setTab('signin')}>
+              <button
+                type="button"
+                className="w-full h-14 bg-transparent border border-white/10 text-white font-semibold rounded-xl hover:bg-white/5 active:scale-[0.98] transition text-base"
+                onClick={() => {
+                  setTab('signin')
+                  setError('')
+                  setSuccess('')
+                }}
+              >
                 Back to Sign In
               </button>
             )}
           </form>
 
-          <div className="login-divider"><span>or continue with</span></div>
-
-          <div className="login-socials">
-            {['G Google', ' Apple', 'f Facebook'].map(s => (
-              <button key={s} className="btn-glass login-social-btn">{s}</button>
-            ))}
-          </div>
+          {/* Footer for changing tab when forgot isn't active */}
+          {tab !== 'forgot' && (
+            <p className="text-center text-white/40 text-sm">
+              {tab === 'signin' ? (
+                <>
+                  New here?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('signup')
+                      setError('')
+                      setSuccess('')
+                    }}
+                    className="text-white underline bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    Create an account
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('signin')
+                      setError('')
+                      setSuccess('')
+                    }}
+                    className="text-white underline bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    Sign In
+                  </button>
+                </>
+              )}
+            </p>
+          )}
         </div>
-      </div>
+      </motion.div>
     </div>
   )
 }

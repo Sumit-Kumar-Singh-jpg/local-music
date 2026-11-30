@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: local-music-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --legacy-peer-deps && npm run prisma:generate --workspace @local-music/api && npm run build --workspace @local-music/api
+    startCommand: npm exec --workspace @local-music/api -- prisma migrate deploy --schema src/db/prisma/schema.prisma && npm run start --workspace @local-music/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_APPROVE_USERS
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+  - type: web
+    name: local-music-web
+    runtime: static
+    buildCommand: npm ci --legacy-peer-deps && npm run build --workspace @local-music/web
+    staticPublishPath: apps/web/dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

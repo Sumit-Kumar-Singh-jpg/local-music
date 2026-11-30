@@ -11,9 +11,7 @@ import { Track, Album as AlbumType } from '@local-music/shared/src/types/track'
 
 // 192.168.220.98 is the LAN IP of your host machine found in recent server logs.
 // Update this if your network IP changes.
-export const BASE_URL = __DEV__
-  ? 'http://192.168.220.98:3001/api'  // Physical Device / Expo Go → host machine
-  : 'https://api.localmusic.app'      // production (placeholder)
+export const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001/api'
 
 let _authToken: string | null = null
 
@@ -29,7 +27,7 @@ async function request<T>(
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (_authToken) headers['Authorization'] = `Bearer ${_authToken}`
 
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await fetch(`${path === '/health' ? BASE_URL.slice(0, -4) : BASE_URL}${path}`, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
@@ -117,3 +115,6 @@ export const healthApi = {
   check: () =>
     request<{ status: string }>('GET', '/health'),
 }
+
+export const searchApi = { search: (q: string) => request<{ results: any[] }>('GET', `/search?q=${encodeURIComponent(q)}`) }
+

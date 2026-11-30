@@ -10,28 +10,23 @@ export default function TopBar() {
   return (
     <header className="topbar glass-heavy">
       <div className="topbar-nav">
-        <button className="btn-icon" onClick={() => navigate(-1)} title="Back">‹</button>
-        <button className="btn-icon" onClick={() => navigate(+1)} title="Forward">›</button>
+        <button className="btn-icon" onClick={() => navigate(-1)} title="Back">&lt;</button>
+        <button className="btn-icon" onClick={() => navigate(1)} title="Forward">&gt;</button>
       </div>
 
-      <div className="topbar-search">
-        <span className="topbar-search-icon">⌕</span>
-        <input
-          className="topbar-search-input"
-          placeholder="What do you want to listen to?"
-          onFocus={() => navigate('/search')}
-          readOnly
-        />
-      </div>
+      <button className="topbar-search" onClick={() => navigate('/search')}>
+        <span className="topbar-search-icon">/</span>
+        <span className="topbar-search-input">Search songs, artists, albums</span>
+      </button>
 
       <div className="topbar-right">
         <ApiStatus />
         {user?.plan === 'FREE' && (
-          <Link to="/settings" className="btn-primary" style={{ padding: '6px 16px', fontSize: '0.8125rem' }}>
-            Upgrade
+          <Link to="/settings" className="topbar-plan">
+            Free
           </Link>
         )}
-        <Link to="/settings">
+        <Link to="/settings" className="topbar-profile">
           <img
             src={user?.avatar ?? 'https://api.dicebear.com/7.x/avataaars/svg?seed=default'}
             alt={user?.name}

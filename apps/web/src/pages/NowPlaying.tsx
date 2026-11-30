@@ -1,185 +1,348 @@
-import { usePlayerStore, formatTime, getArtistName, getCoverUrl } from '../store/playerStore'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import './NowPlaying.css'
+import { motion } from 'motion/react'
+import {
+  ChevronDown,
+  MoreHorizontal,
+  Music2,
+  Heart,
+  Shuffle,
+  SkipBack,
+  Play,
+  Pause,
+  SkipForward,
+  Repeat,
+  Mic2,
+  ListMusic,
+  Share2,
+  Cast,
+  Volume1,
+  Volume2,
+} from 'lucide-react'
+import { usePlayerStore, normalizeTrack, getCoverUrl, formatTime } from '../store/playerStore'
+import { libraryApi } from '../lib/api'
+
+
 
 export default function NowPlaying() {
-  const { 
-    track, originalQueue, playQueue, isPlaying, progress, volume, shuffle, repeat, 
-    togglePlay, next, prev, seek, setVolume, toggleShuffle, toggleRepeat 
-  } = usePlayerStore()
   const navigate = useNavigate()
 
-  if (!track) {
-    return (
-      <div className="fade-in" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: '3rem', marginBottom: 16 }}>🎵</p>
-          <h2>Nothing playing</h2>
-          <p className="text-secondary">Pick a track to get started</p>
-          <button className="btn-primary btn" style={{ marginTop: 16 }} onClick={() => navigate('/')}>Browse Music</button>
-        </div>
-      </div>
-    )
+  const {
+    track,
+    playQueue,
+    isPlaying,
+    togglePlay,
+    play,
+    next,
+    prev,
+    progress,
+    isSeeking,
+    pendingProgress,
+    setIsSeeking,
+    setPendingProgress,
+    seek,
+    volume,
+    isMuted,
+    setVolume,
+    toggleMute,
+    shuffle,
+    toggleShuffle,
+    repeat,
+    toggleRepeat,
+  } = usePlayerStore()
+
+  const [likedSet, setLikedSet] = useState<Set<string>>(new Set())
+
+  // Fetch liked tracks to sync heart state
+  useEffect(() => {
+    libraryApi.getLikedTracks()
+      .then(res => {
+        if (res.tracks) {
+          setLikedSet(new Set(res.tracks.map((t: any) => t.id)))
+        }
+      })
+      .catch(console.error)
+  }, [])
+
+  const toggleLike = async (trackId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation()
+    try {
+      if (likedSet.has(trackId)) {
+        await libraryApi.unlikeTrack(trackId)
+        setLikedSet(prev => {
+          const nextSet = new Set(prev)
+          nextSet.delete(trackId)
+          return nextSet
+        })
+      } else {
+        await libraryApi.likeTrack(trackId)
+        setLikedSet(prev => {
+          const nextSet = new Set(prev)
+          nextSet.add(trackId)
+          return nextSet
+        })
+      }
+    } catch (err) {
+      console.error('Failed to toggle like:', err)
+    }
   }
 
-  const duration = track.duration || 1; // Prevent division by zero
-  const elapsed = Math.floor(progress * duration)
-  // Show next tracks from playQueue
-  const currentIndex = playQueue.findIndex(t => t.id === track.id)
-  const upNext = playQueue.slice(currentIndex + 1, currentIndex + 6)
+  const activeTrack = normalizeTrack(track || { id: '', title: 'Nothing playing', duration: 0 })
+
+  const handlePlayPause = () => {
+    if (track) {
+      togglePlay()
+    } else {
+      play(activeTrack, [activeTrack])
+    }
+  }
+
+  // Calculate elapsed time and total duration
+  const duration = activeTrack.duration || 1
+  const elapsed = Math.floor((isSeeking ? pendingProgress : progress) * duration)
+
+  // Upcoming Queue tracks
+  const currentIndex = playQueue && activeTrack.id ? playQueue.findIndex(t => t.id === activeTrack.id) : -1
+  const upNext = currentIndex !== -1 ? playQueue.slice(currentIndex + 1, currentIndex + 4) : []
   
-  const coverImg = getCoverUrl(track)
-  const artistStr = getArtistName(track)
-  const albumStr = track.albumTitle || 'Single'
-
-
   return (
-    <div className="np-page fade-in" style={{ backgroundImage: `url(${coverImg})` }}>
-      <div className="np-bg-overlay" />
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.4 }}
+      className="relative min-h-full bg-black text-white overflow-hidden font-sans"
+    >
+      {/* Blurred immersive background */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center transition-all duration-1000 scale-110 blur-3xl opacity-40"
+        style={{ backgroundImage: `url(${getCoverUrl(activeTrack) || activeTrack.cover})` }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-br from-purple-900/30 via-black/80 to-indigo-900/30" />
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-3xl" />
 
-      <div className="np-topbar">
-        <button className="btn-icon" onClick={() => navigate(-1)} style={{ fontSize: '1.5rem' }}>‹</button>
-        <span style={{ fontWeight: 800, letterSpacing: '0.2em', fontSize: '0.75rem', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>Now Playing</span>
-        <button className="btn-icon" onClick={() => navigate('/search')}>🔍</button>
-      </div>
-
-      <div className="np-content">
-        {/* Left: Queue */}
-        <div className="np-panel glass-low fade-in-up" style={{ animationDelay: '0.1s' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-            <h3 style={{ fontSize: '0.9rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Queue</h3>
-            <span className="text-secondary" style={{ fontSize: '0.75rem' }}>{upNext.length} tracks left</span>
-          </div>
-          {upNext.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {upNext.map(qt => (
-                <div key={qt.id} className="np-queue-item"
-                  onClick={() => usePlayerStore.getState().play(qt, originalQueue)}>
-                  <img src={getCoverUrl(qt)} alt={qt.title} className="np-queue-cover" />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="truncate" style={{ fontSize: '0.8125rem', fontWeight: 600 }}>{qt.title}</div>
-                    <div className="text-secondary truncate" style={{ fontSize: '0.7rem' }}>{getArtistName(qt)}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-secondary" style={{ fontSize: '0.8rem', textAlign: 'center', marginTop: 40, opacity: 0.5 }}>End of the line.</p>
-          )}
-        </div>
-
-        {/* Center: Player (The Dedicated Cover Page) */}
-        <div className="np-center fade-in">
-          <div className="np-art-container">
-            <div 
-              className="np-art-wrapper"
-              style={{
-                width: 'min(400px, 70vw)',
-                aspectRatio: '1/1',
-                borderRadius: 'min(40px, 10%)',
-                overflow: 'hidden',
-                boxShadow: '0 30px 90px rgba(0,0,0,0.8), 0 0 100px rgba(124, 77, 255, 0.2)',
-                position: 'relative'
-              }}
-            >
-              <img 
-                src={coverImg} 
-                alt={track.title} 
-                className="np-album-art" 
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                  e.currentTarget.parentElement?.classList.add('solaris-placeholder');
-                }}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  transition: 'transform 0.5s cubic-bezier(0.2, 0, 0.2, 1)',
-                }}
-              />
-            </div>
-          </div>
+      {/* Main layout container */}
+      <div className="max-w-sm mx-auto flex flex-col h-screen px-6 py-8 relative z-10 justify-between">
+        
+        {/* TOP BAR */}
+        <header className="flex items-center justify-between">
+          <button
+            onClick={() => navigate(-1)}
+            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors text-white/60 hover:text-white"
+            title="Back to app"
+          >
+            <ChevronDown className="w-6 h-6" />
+          </button>
           
-            <div style={{ textAlign: 'center', marginTop: 20, width: '100%', maxWidth: '800px' }}>
-              <h2 style={{ 
-                fontSize: 'min(3.5rem, 10vw)', 
-                fontWeight: 900, 
-                letterSpacing: '-0.05em',
-                lineHeight: 1.1,
-                marginBottom: 12,
-                background: 'linear-gradient(to bottom, #fff, #bbb)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent'
-              }}>{track.title}</h2>
-              <p style={{ 
-                fontSize: '1.25rem', 
-                fontWeight: 500, 
-                color: 'var(--color-primary)',
-                letterSpacing: '0.04em',
-                opacity: 0.8
-              }}>{artistStr}</p>
-            </div>
+          <span className="text-xs font-bold tracking-widest text-white/40 uppercase">
+            Now Playing
+          </span>
+          
+          <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors text-white/60 hover:text-white">
+            <MoreHorizontal className="w-6 h-6" />
+          </button>
+        </header>
 
-          <div className="np-seek" style={{ width: '100%', maxWidth: 480, marginTop: 20 }}>
-            <span className="now-playing-time" style={{ width: 45 }}>{formatTime(elapsed)}</span>
-            <div className="seek-bar" style={{ flex: 1, height: 6, background: 'rgba(255,255,255,0.1)' }}
-              onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek((e.clientX - r.left)/r.width) }}>
-              <div className="seek-progress" style={{ width: `${progress * 100}%`, background: 'var(--grad-primary)' }}>
-                <div className="seek-thumb" style={{ width: 12, height: 12, top: -3 }} />
+        {/* ALBUM ART AREA */}
+        <div className="flex-1 flex items-center justify-center mt-6 mb-6">
+          <motion.div
+            animate={{ scale: isPlaying ? 1.0 : 0.92 }}
+            transition={{ duration: 0.5, ease: "easeInOut" }}
+            className="w-72 h-72 rounded-3xl bg-gradient-to-br from-purple-500 to-pink-600 shadow-2xl shadow-purple-950/40 relative overflow-hidden flex items-center justify-center border border-white/10"
+          >
+            {/* Real album cover image */}
+            {(getCoverUrl(activeTrack) || activeTrack.cover) && (
+              <img
+                src={getCoverUrl(activeTrack) || activeTrack.cover}
+                alt={activeTrack.title}
+                className="w-full h-full object-cover absolute inset-0"
+              />
+            )}
+            
+            {/* Spinning inner circle record simulation */}
+            <motion.div
+              animate={isPlaying ? { rotate: 360 } : { rotate: 0 }}
+              transition={
+                isPlaying 
+                  ? { duration: 20, repeat: Infinity, ease: "linear" } 
+                  : { duration: 0.5 }
+              }
+              className="w-48 h-48 rounded-full bg-black/30 border border-white/10 backdrop-blur-md flex items-center justify-center z-10"
+            >
+              <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center">
+                <Music2 className="w-6 h-6 text-white/30" />
               </div>
-            </div>
-            <span className="now-playing-time" style={{ width: 45, textAlign: 'right' }}>{formatTime(track.duration)}</span>
-          </div>
-
-          <div className="np-controls" style={{ marginTop: 24, gap: 32 }}>
-            <button className={`btn-icon${shuffle ? ' active-ctrl' : ''}`} onClick={toggleShuffle} style={{ fontSize: '1.2rem' }}>⇄</button>
-            <button className="btn-icon" style={{ fontSize: '2rem' }} onClick={prev}>⏮</button>
-            <button className="btn-play-large btn" 
-              style={{ 
-                width: 84, height: 84, fontSize: '2rem', 
-                background: '#fff', color: '#000',
-                boxShadow: '0 0 30px rgba(255,255,255,0.3)'
-              }} 
-              onClick={togglePlay}>
-              {isPlaying ? '⏸' : '▶'}
-            </button>
-            <button className="btn-icon" style={{ fontSize: '2rem' }} onClick={next}>⏭</button>
-            <button className={`btn-icon${repeat !== 'off' ? ' active-ctrl' : ''}`} onClick={toggleRepeat} style={{ fontSize: '1.2rem' }}>
-              {repeat === 'one' ? '🔂' : '⇆'}
-            </button>
-          </div>
-
-          <div className="np-seek" style={{ marginTop: 24, width: '100%', maxWidth: 400 }}>
-             <span className="btn-icon" style={{ fontSize: '0.9rem' }}>🔊</span>
-             <div className="seek-bar" style={{ flex: 1, height: 4, background: 'rgba(255,255,255,0.1)' }}
-               onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setVolume((e.clientX - r.left)/r.width) }}>
-               <div className="seek-progress" style={{ width: `${volume * 100}%` }}><div className="seek-thumb" style={{ width: 10, height: 10, top: -3 }} /></div>
-             </div>
-             <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', width: 40 }}>{Math.round(volume * 100)}%</span>
-           </div>
+            </motion.div>
+          </motion.div>
         </div>
 
-        {/* Right: Info panel */}
-        <div className="np-panel glass-low fade-in-up" style={{ animationDelay: '0.2s' }}>
-          <h3 style={{ fontSize: '0.9rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 20 }}>Metadata</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div className="metadata-item">
-              <div className="text-secondary" style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Album</div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 600 }}>{albumStr || 'Single'}</div>
-            </div>
-            <div className="metadata-item">
-              <div className="text-secondary" style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>High Fidelity</div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <span className="badge" style={{ background: 'rgba(16,185,129,0.1)', color: '#10B981', border: '1px solid rgba(16,185,129,0.2)' }}>FLAC 24-bit</span>
-                <span className="badge" style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}>Hi-Res</span>
-              </div>
-            </div>
-            <div className="metadata-item" style={{ marginTop: 20 }}>
-              <button className="btn-glass btn" style={{ width: '100%', fontSize: '0.8rem' }} onClick={() => navigate('/library')}>Add to Library</button>
-            </div>
+        {/* TRACK INFO */}
+        <div className="flex items-center justify-between">
+          <div className="min-w-0 pr-4">
+            <h2 className="text-xl font-semibold text-white truncate max-w-[240px]">
+              {activeTrack.title}
+            </h2>
+            <p className="text-sm text-white/50 truncate max-w-[240px] mt-0.5">
+              {activeTrack.artistName || "Unknown Artist"}
+            </p>
+          </div>
+          <button
+            onClick={() => activeTrack.id && toggleLike(activeTrack.id)}
+            className={`hover:text-white transition-colors ${
+              activeTrack.id && likedSet.has(activeTrack.id) ? 'text-purple-500' : 'text-white/40'
+            }`}
+          >
+            <Heart className="w-6 h-6" fill={activeTrack.id && likedSet.has(activeTrack.id) ? "currentColor" : "none"} />
+          </button>
+        </div>
+
+        {/* PROGRESS BAR */}
+        <div className="mt-5 space-y-1">
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.001}
+            value={isSeeking ? pendingProgress : progress}
+            onChange={(e) => {
+              setPendingProgress(Number(e.target.value))
+              setIsSeeking(true)
+            }}
+            onMouseUp={() => {
+              seek(pendingProgress)
+              setIsSeeking(false)
+            }}
+            onTouchEnd={() => {
+              seek(pendingProgress)
+              setIsSeeking(false)
+            }}
+            className="w-full player-progress h-1 accent-white bg-white/20 rounded-lg cursor-pointer appearance-none hover:bg-white/30 transition-colors"
+          />
+          <div className="flex justify-between text-[10px] text-white/40 font-semibold tracking-wider">
+            <span>{formatTime(elapsed)}</span>
+            <span>{formatTime(duration)}</span>
           </div>
         </div>
+
+        {/* CONTROLS */}
+        <div className="mt-4 flex items-center justify-between px-2">
+          {/* Shuffle */}
+          <button
+            onClick={toggleShuffle}
+            className={`transition-colors ${shuffle ? 'text-purple-400' : 'text-white/40 hover:text-white'}`}
+            title="Shuffle"
+          >
+            <Shuffle className="w-5 h-5" />
+          </button>
+
+          {/* Prev */}
+          <button
+            onClick={prev}
+            className="text-white hover:text-purple-300 transition-colors"
+            title="Previous"
+          >
+            <SkipBack className="w-8 h-8 fill-current" />
+          </button>
+
+          {/* Play/Pause */}
+          <button
+            onClick={handlePlayPause}
+            className="w-16 h-16 bg-white hover:scale-105 active:scale-95 rounded-full flex items-center justify-center text-black transition-all shadow-xl shadow-purple-950/20"
+            title={isPlaying ? "Pause" : "Play"}
+          >
+            {isPlaying ? (
+              <Pause className="w-7 h-7 fill-current text-black" />
+            ) : (
+              <Play className="w-7 h-7 fill-current text-black ml-0.5" />
+            )}
+          </button>
+
+          {/* Next */}
+          <button
+            onClick={next}
+            className="text-white hover:text-purple-300 transition-colors"
+            title="Next"
+          >
+            <SkipForward className="w-8 h-8 fill-current" />
+          </button>
+
+          {/* Repeat */}
+          <button
+            onClick={toggleRepeat}
+            className={`transition-colors ${repeat !== 'off' ? 'text-purple-400' : 'text-white/40 hover:text-white'}`}
+            title={`Repeat: ${repeat}`}
+          >
+            <Repeat className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* BOTTOM ICON BAR */}
+        <div className="mt-5 flex items-center justify-between px-4 text-white/40">
+          <button className="hover:text-white transition-colors">
+            <Mic2 className="w-5 h-5" />
+          </button>
+          <button className="hover:text-white transition-colors" onClick={() => navigate('/library')}>
+            <ListMusic className="w-5 h-5" />
+          </button>
+          <button className="hover:text-white transition-colors">
+            <Share2 className="w-5 h-5" />
+          </button>
+          <button className="hover:text-white transition-colors">
+            <Cast className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* VOLUME SLIDER */}
+        <div className="mt-4 flex items-center gap-3 text-white/30">
+          <button onClick={toggleMute}>
+            <Volume1 className="w-4 h-4 hover:text-white transition-colors" />
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={isMuted ? 0 : volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            className="w-full h-1 accent-white bg-white/20 rounded-lg cursor-pointer appearance-none hover:bg-white/30"
+          />
+          <button onClick={toggleMute}>
+            <Volume2 className="w-4 h-4 hover:text-white transition-colors" />
+          </button>
+        </div>
+
+        {/* QUEUE PREVIEW */}
+        <div className="mt-5 pt-4 border-t border-white/10">
+          <p className="text-[10px] uppercase tracking-widest text-white/30 font-semibold mb-3">
+            Next Up
+          </p>
+          <div className="space-y-2.5">
+            {upNext.map((qt, idx) => (
+              <div 
+                key={qt.id || idx}
+                onClick={() => play(qt, playQueue)}
+                className="flex items-center gap-3 cursor-pointer hover:bg-white/5 p-1 rounded-lg transition"
+              >
+                <div className="w-10 h-10 rounded-lg bg-white/10 overflow-hidden flex-shrink-0 relative">
+                  {qt.cover ? (
+                    <img
+                      src={qt.cover}
+                      alt={qt.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-xs text-white/20">Cover</div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-sm font-medium text-white truncate">{qt.title}</h4>
+                  <p className="text-xs text-white/40 truncate">{qt.artistName}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
       </div>
-    </div>
+    </motion.div>
   )
 }

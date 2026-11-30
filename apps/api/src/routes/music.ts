@@ -9,16 +9,7 @@ const idParamSchema = z.object({
   id: z.string(),
 });
 
-let registrationCount = 0;
-
 export const musicRoutes = async (app: FastifyInstance) => {
-  registrationCount++;
-  app.log.info(`[MusicRoutes] Registering routes (Attempt: ${registrationCount})`);
-  
-  if (registrationCount > 1) {
-    app.log.warn(`[MusicRoutes] DETECTED DOUBLE REGISTRATION. Skipping to avoid Fastify error.`);
-    return;
-  }
 
   app.get('/trending', async () => {
     const tracks = await MusicService.getTrending();
@@ -32,6 +23,8 @@ export const musicRoutes = async (app: FastifyInstance) => {
 
   app.get('/:id/cover', async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
+    const track = await prisma.track.findUnique({ where: { id }, select: { coverUrl: true } });
+    if (track?.coverUrl?.startsWith('https://')) return reply.redirect(track.coverUrl);
     const storage = await prisma.songStorage.findUnique({ where: { trackId: id } });
     if (!storage) return reply.status(404).send({ error: 'Not found' });
 
@@ -66,6 +59,7 @@ export const musicRoutes = async (app: FastifyInstance) => {
         request.log.error(`[Stream FAILED] Track ID ${id} not found in SongStorage DB`);
         return reply.status(404).send({ error: 'Track storage not found' });
       }
+      if (storage.storageType === 'S3' && storage.filePath.startsWith('https://')) return reply.redirect(storage.filePath);
 
       let filePath = storage.filePath;
       // Ensure absolute path

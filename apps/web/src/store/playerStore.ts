@@ -5,6 +5,7 @@
  */
 
 import { create } from 'zustand'
+import { mediaUrl } from '../lib/api'
 import { Track } from '../../../../packages/shared/src/types/track'
 
 export type PlaybackState = 'idle' | 'loading' | 'buffering' | 'playing' | 'paused' | 'ended' | 'error'
@@ -68,8 +69,8 @@ export const normalizeTrack = (raw: any): Track => {
     artistName: raw.artistName || (typeof raw.artist === 'object' ? raw.artist?.name : raw.artist) || 'Unknown Artist',
     albumTitle: raw.albumTitle || raw.album?.title || 'Unknown Album',
     duration,
-    audioUrl: raw.audioUrl || `/api/music/${id}/stream`,
-    cover: raw.cover || raw.coverUrl || (raw.album?.coverArt) || `/api/music/${id}/cover`
+    audioUrl: mediaUrl(raw.audioUrl || `/api/music/${id}/stream`),
+    cover: mediaUrl(raw.cover || raw.coverUrl || (raw.album?.coverArt) || `/api/music/${id}/cover`)
   }
 }
 
@@ -83,7 +84,7 @@ export const formatTime = (seconds: number) => {
 export const getArtistName = (track: Track | null) => track?.artistName || 'Unknown Artist'
 export const getCoverUrl = (track: Track | null) => {
   if (!track) return ''
-  return track.cover || `/api/music/${track.id}/cover`
+  return track.cover || mediaUrl(`/api/music/${track.id}/cover`)
 }
 
 /**

@@ -4,6 +4,11 @@ import { z } from 'zod';
 import path from 'path';
 
 export const adminRoutes = async (app: FastifyInstance) => {
+  app.addHook('onRequest', async (request, reply) => {
+    await app.authenticate(request, reply);
+    if (reply.sent) return;
+    if (request.user.role !== 'ADMIN') return reply.status(403).send({ error: 'Admin access required' });
+  });
   // Get dashboard stats
   app.get('/stats', {
     onRequest: [app.authenticate],

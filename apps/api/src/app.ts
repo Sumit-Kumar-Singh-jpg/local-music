@@ -7,7 +7,9 @@ import staticPlugin from '@fastify/static';
 import path from 'path';
 import { musicRoutes } from './routes/music';
 import { authRoutes } from './routes/auth';
-import { AuthService } from './services/authService';
+import { AuthService, JWT_SECRET } from './services/authService';
+import { z } from 'zod';
+import { albumsRoutes } from './routes/albums';
 import { searchRoutes } from './routes/search';
 import { tracksRoutes } from './routes/tracks';
 import { artistsRoutes } from './routes/artists';
@@ -55,7 +57,7 @@ export const buildApp = async () => {
   });
   
   await app.register(jwt, {
-    secret: process.env.JWT_SECRET || 'FALLBACK_ONLY_FOR_DEV_DO_NOT_USE_IN_PROD',
+    secret: JWT_SECRET,
   });
 
   // 2. Static Assets
@@ -76,12 +78,25 @@ export const buildApp = async () => {
       if (!user.isApproved) {
         return reply.status(403).send({ error: 'Account pending approval by admin' });
       }
+      request.user.role = user.role;
     } catch (err) {
       reply.status(401).send({ error: 'Invalid or expired token' });
     }
   });
 
   // 4. Hooks
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof z.ZodError) return reply.status(400).send({ error: 'Invalid request', details: error.flatten() });
+    if ((error as any).code === 'P2002') return reply.status(409).send({ error: 'Already exists' });
+    if ((error as any).code === 'P2025') return reply.status(404).send({ error: 'Not found' });
+    request.log.error(error);
+    const status = (error as any).statusCode || 500;
+    return reply.status(status).send({ error: status < 500 && error instanceof Error ? error.message : 'Internal server error' });
+  });
+  app.addHook('preSerialization', async (_request, _reply, payload) => {
+    if (!payload || typeof payload !== 'object' || Buffer.isBuffer(payload)) return payload;
+    return JSON.parse(JSON.stringify(payload, (key, value) => key === 'passwordHash' ? undefined : value));
+  });
   app.addHook('onRequest', async (request) => {
     // correlation-id is handled by fastify automatically via requestIdHeader
     // but we can log it explicitly if needed
@@ -97,6 +112,7 @@ export const buildApp = async () => {
   await app.register(musicRoutes, { prefix: '/api/music' });
   await app.register(searchRoutes, { prefix: '/api/search' });
   await app.register(tracksRoutes, { prefix: '/api/tracks' });
+  await app.register(albumsRoutes, { prefix: '/api/albums' });
   await app.register(artistsRoutes, { prefix: '/api/artists' });
   await app.register(libraryRoutes, { prefix: '/api/library' });
   await app.register(playlistRoutes, { prefix: '/api/playlists' });

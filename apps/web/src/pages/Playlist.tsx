@@ -1,116 +1,48 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { usePlayerStore, formatTime } from '../store/playerStore'
+import { Play, Trash2 } from 'lucide-react'
 import { playlistApi, musicApi } from '../lib/api'
-import './Playlist.css'
+import { useLibraryStore } from '../store/libraryStore'
+import { usePlayerStore, normalizeTrack, formatTime } from '../store/playerStore'
+import { useModalStore } from '../store/modalStore'
+import TrackActions from '../components/ui/TrackActions'
+import type { Track } from '@local-music/shared'
 
 export default function Playlist() {
-  const { id } = useParams<{ id: string }>()
-  const { play, track: nowTrack, isPlaying } = usePlayerStore()
-  const [playlist, setPlaylist] = useState<any>(null)
-  const [tracks, setTracks] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [liked, setLiked] = useState(false)
-
+  const { id } = useParams()
+  const [playlist, setPlaylist] = useState<{ name: string; description?: string; tracks: Track[] } | null>(null)
+  const [catalogue, setCatalogue] = useState<Track[]>([])
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [busy, setBusy] = useState(false)
+  const { addTrack, removeTrack, load } = useLibraryStore()
+  const play = usePlayerStore(s => s.play)
+  const showAlert = useModalStore(s => s.showAlert)
+  const refresh = async () => { if (!id) return; const res = await playlistApi.get(id); setPlaylist({ ...res.playlist, tracks: res.playlist.tracks.map(normalizeTrack) }) }
   useEffect(() => {
-    if (!id) return
-    playlistApi.get(id)
-      .then(res => {
-        setPlaylist(res.playlist)
-        setTracks(res.playlist?.tracks || [])
-        setLoading(false)
-      })
-      .catch(() => {
-        musicApi.trending().then(res => {
-          setPlaylist({ name: 'My Playlist', description: 'Your personal collection curated by Local Music', trackCount: res.tracks.length })
-          setTracks(res.tracks)
-          setLoading(false)
-        }).catch(() => setLoading(false))
-      })
+    setPlaylist(null); setError('')
+    void refresh().catch(() => setError('Playlist could not be loaded.'))
+    void musicApi.trending().then(res => setCatalogue(res.tracks.map(normalizeTrack))).catch(console.error)
+    void load().catch(console.error)
   }, [id])
-
-  if (loading) return <div className="fade-in"><p className="text-secondary">Loading playlist...</p></div>
-
-  const totalDuration = tracks.reduce((sum, t) => sum + (t.duration || 0), 0)
-  const hours = Math.floor(totalDuration / 3600)
-  const mins = Math.floor((totalDuration % 3600) / 60)
-
-  return (
-    <div className="playlist-page fade-in">
-      <div className="playlist-header">
-        <div className="playlist-cover-wrap">
-          <img 
-            src={playlist?.coverArt || `https://api.dicebear.com/7.x/shapes/svg?seed=${id}`} 
-            alt={playlist?.name} 
-            className="playlist-cover"
-          />
-        </div>
-        
-        <div className="playlist-meta">
-          <span className="playlist-type">Playlist</span>
-          <h1 className="playlist-name">{playlist?.name || 'My Playlist'}</h1>
-          <p className="playlist-description">{playlist?.description || 'Your custom collection of sounds.'}</p>
-          
-          <div className="playlist-stats">
-            <span>{tracks.length} songs</span>
-            <div className="dot" />
-            <span>{hours > 0 ? `${hours} hr ` : ''}{mins} min</span>
-          </div>
-
-          <div className="playlist-actions">
-            <button className="btn-play-large btn" onClick={() => tracks.length > 0 && play(tracks[0], tracks)}>
-              {nowTrack?.id === tracks[0]?.id && isPlaying ? '⏸' : '▶'} Play
-            </button>
-            <button className={`btn-glass btn${liked ? ' active-ctrl' : ''}`} onClick={() => setLiked(!liked)}>
-              {liked ? '♥ Liked' : '♡ Like'}
-            </button>
-            <button className="btn-icon">⋯</button>
-          </div>
-        </div>
-      </div>
-
-      <div className="track-list-header">
-        <span>#</span>
-        <span>Title</span>
-        <span>Album</span>
-        <span style={{ textAlign: 'right' }}>🕒</span>
-      </div>
-
-      <div className="playlist-tracks-list">
-        {tracks.map((t, i) => (
-          <div 
-            key={t.id} 
-            className={`playlist-track-row${nowTrack?.id === t.id ? ' playing' : ''}`} 
-            onClick={() => play(t, tracks)}
-          >
-            <span className="track-num">
-              {nowTrack?.id === t.id && isPlaying
-                ? <div className="playing-bars"><span/><span/><span/></div>
-                : i + 1}
-            </span>
-            
-            <div className="track-main">
-              <img src={t.cover || `https://api.dicebear.com/7.x/shapes/svg?seed=${t.id}`} alt="" className="track-img" />
-              <div className="track-titles">
-                <div className="track-name truncate">{t.title}</div>
-                <div className="track-artists truncate">{t.artistName || t.artist?.name || t.artist}</div>
-              </div>
-            </div>
-
-            <div className="track-album truncate">{t.albumTitle || t.album?.title || t.album || 'Single'}</div>
-            
-            <div className="track-duration">
-              {formatTime(t.duration)}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {tracks.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '64px 0' }}>
-          <p className="text-secondary">This playlist is currently empty.</p>
-        </div>
-      )}
-    </div>
-  )
+  const mutate = async (trackId: string, remove: boolean) => {
+    if (!id || busy) return
+    setBusy(true)
+    try { if (remove) await removeTrack(id, trackId); else await addTrack(id, trackId); await refresh() }
+    catch (e) { showAlert('Playlist update failed', e instanceof Error ? e.message : 'Please try again') }
+    finally { setBusy(false) }
+  }
+  if (error) return <p role="alert">{error}</p>
+  if (!playlist) return <p role="status">Loading playlist...</p>
+  const available = catalogue.filter(t => !playlist.tracks.some(p => p.id === t.id) && `${t.title} ${t.artistName}`.toLowerCase().includes(query.toLowerCase()))
+  return <section className="catalogue-page">
+    <div><h1>{playlist.name}</h1><p className="text-secondary">{playlist.tracks.length} songs</p>{playlist.description && <p>{playlist.description}</p>}</div>
+    <button className="btn btn-primary" disabled={!playlist.tracks.length} onClick={() => play(playlist.tracks[0], playlist.tracks)}><Play size={18} /> Play playlist</button>
+    {!playlist.tracks.length && <p className="text-secondary">This playlist is empty.</p>}
+    {playlist.tracks.map(t => <div className="saved-track" key={t.id}><button className="saved-track-play" onClick={() => play(t, playlist.tracks)}><Play size={17} /><span><strong>{t.title}</strong><small>{t.artistName}</small></span></button><span>{formatTime(t.duration)}</span><TrackActions trackId={t.id} /><button className="btn btn-icon" title={`Remove ${t.title}`} disabled={busy} onClick={() => void mutate(t.id, true)}><Trash2 size={18} /></button></div>)}
+    <h2>Add songs</h2>
+    <input className="input-glass" aria-label="Find songs to add" placeholder="Filter catalogue" value={query} onChange={e => setQuery(e.target.value)} />
+    {available.map(t => <div className="saved-track" key={t.id}><span>{t.title} <small className="text-secondary">{t.artistName}</small></span><button className="btn btn-glass" disabled={busy} onClick={() => void mutate(t.id, false)}>Add</button></div>)}
+    {!available.length && <p className="text-secondary">No more matching songs.</p>}
+  </section>
 }

@@ -1,71 +1,54 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { House, Search, Library, LogOut, Shield, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { useUIStore } from '../../store/uiStore'
 import { useModalStore } from '../../store/modalStore'
-import { playlistApi } from '../../lib/api'
+import { useLibraryStore } from '../../store/libraryStore'
 import './Sidebar.css'
 
 const NAV_ITEMS = [
-  { to: '/',        icon: '⊞', label: 'Home'    },
-  { to: '/search',  icon: '⌕', label: 'Search'  },
-  { to: '/library', icon: '⊟', label: 'Library' },
+  { to: '/', icon: <House size={19} />, label: 'Home' },
+  { to: '/search', icon: <Search size={19} />, label: 'Search' },
+  { to: '/library', icon: <Library size={19} />, label: 'Library' },
 ]
 
-const PLAYLIST_COLORS = ['#A855F7', '#EC4899', '#3B82F6', '#10B981', '#F59E0B']
+const PLAYLIST_COLORS = ['#ffb347', '#54d6b6', '#7c9cff', '#f06f9d', '#9d7cff']
 
 export default function Sidebar() {
   const { user, logout } = useAuthStore()
   const { sidebarCollapsed, toggleSidebar } = useUIStore()
   const { showPrompt, showAlert } = useModalStore()
   const navigate = useNavigate()
-  const [playlists, setPlaylists] = useState<any[]>([])
+  const { playlists, load, createPlaylist } = useLibraryStore()
 
   useEffect(() => {
-    playlistApi.list()
-      .then(res => setPlaylists(res.playlists))
-      .catch(() => setPlaylists([]))
-  }, [])
+    void load().catch(console.error)
+  }, [load])
 
   const handleCreatePlaylist = () => {
     showPrompt('New Playlist', 'Enter a name for your new playlist:', (name) => {
-      if (name) {
-        playlistApi.create(name).then(res => {
-          setPlaylists(prev => [...prev, res.playlist])
-        }).catch(err => showAlert('Error', err.message))
-      }
+      if (!name) return
+
+      createPlaylist(name)
+        .catch(err => showAlert('Error', err.message))
     })
   }
 
-
   return (
-    <aside className={`sidebar glass-heavy ${sidebarCollapsed ? 'collapsed' : ''}`} style={{ 
-      transition: 'var(--transition-slow)',
-      boxShadow: 'var(--shadow-lunar-lift)',
-      borderRight: 'var(--border-glass)'
-    }}>
-      {/* Logo & Toggle */}
-      <div className="sidebar-header" style={{ padding: '24px 20px' }}>
+    <aside className={`sidebar glass-heavy ${sidebarCollapsed ? 'collapsed' : ''}`}>
+      <div className="sidebar-header">
         {!sidebarCollapsed && (
-          <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="sidebar-logo-icon" style={{ 
-              width: 32, height: 32, borderRadius: 'var(--radius-sm)', 
-              background: 'var(--grad-primary)', display: 'flex', 
-              alignItems: 'center', justifyContent: 'center', color: '#fff',
-              fontSize: '1.25rem', fontWeight: 800
-            }}>♪</div>
-            <span className="sidebar-logo-text" style={{ 
-              fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.02em',
-              background: 'var(--grad-text)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'
-            }}>Local Music</span>
+          <div className="sidebar-logo">
+            <div className="sidebar-logo-icon">LM</div>
+            <span className="sidebar-logo-text">Local Music</span>
           </div>
         )}
-        <button className="btn-icon toggle-btn" onClick={toggleSidebar} title={sidebarCollapsed ? 'Expand' : 'Collapse'} style={{ opacity: 0.6 }}>
-          {sidebarCollapsed ? '»' : '«'}
+        <button className="btn-icon toggle-btn" onClick={toggleSidebar} title={sidebarCollapsed ? 'Expand' : 'Collapse'}>
+          {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
         </button>
       </div>
 
-      {/* Main nav */}
       <nav className="sidebar-nav">
         {NAV_ITEMS.map(item => (
           <NavLink
@@ -83,12 +66,12 @@ export default function Sidebar() {
 
       <div className="sidebar-divider" />
 
-      {/* Playlists */}
       <div className="sidebar-section">
         <div className="sidebar-section-header">
           {!sidebarCollapsed && <span>Your Playlists</span>}
-          <button className="btn-icon" title="Create playlist" onClick={handleCreatePlaylist}>＋</button>
+          <button className="btn btn-icon sidebar-add-btn" title="Create playlist" onClick={handleCreatePlaylist}><Plus size={18} /></button>
         </div>
+        <NavLink to="/library?view=likes" className="sidebar-playlist-item" title="Liked Songs">{!sidebarCollapsed && 'Liked Songs'}</NavLink>
         <div className="sidebar-playlists">
           {playlists.map((pl, i) => (
             <NavLink
@@ -107,11 +90,10 @@ export default function Sidebar() {
         </div>
       </div>
 
-      {/* Footer */}
       <div className="sidebar-footer">
         {user?.role === 'ADMIN' && (
           <button className="btn-glass sidebar-admin-btn" onClick={() => navigate('/admin')} title={sidebarCollapsed ? 'Admin' : ''}>
-            <span>⚙</span> {!sidebarCollapsed && 'Admin Panel'}
+            <Shield size={18} /> {!sidebarCollapsed && 'Admin Panel'}
           </button>
         )}
         <div className="sidebar-user">
@@ -126,7 +108,7 @@ export default function Sidebar() {
               {user?.role === 'ADMIN' && <span className="badge badge-admin">Admin</span>}
             </div>
           )}
-          {!sidebarCollapsed && <button className="btn-icon" onClick={logout} title="Log out">⏻</button>}
+          {!sidebarCollapsed && <button className="btn btn-icon" onClick={logout} title="Log out"><LogOut size={18} /></button>}
         </div>
       </div>
     </aside>

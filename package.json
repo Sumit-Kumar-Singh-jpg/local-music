@@ -11,7 +11,10 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "infra:up": "docker-compose -f infra/docker-compose.yml up -d",
-    "infra:down": "docker-compose -f infra/docker-compose.yml down"
+    "infra:down": "docker-compose -f infra/docker-compose.yml down",
+    "test": "node --import tsx --test apps/api/src/app.test.ts",
+    "test:integration": "node --import tsx --test apps/api/src/live.integration.test.ts",
+    "typecheck": "tsc -p apps/api/tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit && tsc -p apps/mobile/tsconfig.json --noEmit"
   },
   "devDependencies": {
     "kill-port": "^2.0.1",

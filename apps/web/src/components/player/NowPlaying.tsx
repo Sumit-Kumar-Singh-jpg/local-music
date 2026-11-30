@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePlayerStore, formatTime, getArtistName, getCoverUrl } from '../../store/playerStore'
 import { useSyncStore } from '../../store/syncStore'
+import TrackActions from '../ui/TrackActions'
 import DeviceSync from '../ui/DeviceSync'
 import './NowPlaying.css'
 
@@ -158,7 +159,7 @@ export default function NowPlayingBar() {
               <span className="now-playing-title truncate">{track.title}</span>
               <span className="now-playing-artist truncate">{getArtistName(track)}</span>
             </div>
-            <button className="btn-icon now-playing-heart" onClick={e => e.stopPropagation()}>♡</button>
+            <TrackActions trackId={track.id} />
           </div>
 
           {/* Center: Controls + Seek */}

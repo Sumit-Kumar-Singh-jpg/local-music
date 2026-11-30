@@ -1,3 +1,4 @@
+import { prisma } from '../db/client';
 import { Client } from '@elastic/elasticsearch';
 
 const esClient = new Client({
@@ -6,6 +7,7 @@ const esClient = new Client({
 
 export class SearchService {
   static async indexTrack(track: any) {
+    if (!process.env.ELASTICSEARCH_URL) return;
     return esClient.index({
       index: 'tracks',
       id: track.id,
@@ -22,37 +24,17 @@ export class SearchService {
   }
 
   static async searchTracks(query: string, genre?: string) {
-    const must: any[] = [
-      {
-        multi_match: {
-          query,
-          fields: ['title^3', 'artistName^2', 'albumTitle', 'genre'],
-          fuzziness: 'AUTO',
-        },
-      }
-    ];
-
-    if (genre) {
-      must.push({ match: { genre: { query: genre, operator: 'and' } } });
-    }
-
-    const result = await esClient.search({
-      index: 'tracks',
-      query: {
-        bool: {
-          must,
-        },
-      },
+    return prisma.track.findMany({
+      where: { AND: [
+        { OR: [{ title: { contains: query.trim(), mode: 'insensitive' } }, { artist: { name: { contains: query.trim(), mode: 'insensitive' } } }, { album: { title: { contains: query.trim(), mode: 'insensitive' } } }] },
+        ...(genre ? [{ genre: { contains: genre, mode: 'insensitive' as const } }] : []),
+      ] },
+      include: { artist: true, album: true }, take: 100,
     });
-
-    return result.hits.hits.map((hit: any) => ({
-      id: hit._id,
-      ...hit._source,
-      score: hit._score,
-    }));
   }
 
   static async indexArtist(artist: any) {
+    if (!process.env.ELASTICSEARCH_URL) return;
     return esClient.index({
       index: 'artists',
       id: artist.id,
@@ -65,58 +47,14 @@ export class SearchService {
   }
 
   static async searchGlobal(query: string) {
-    const result = await esClient.search({
-      index: ['tracks', 'artists'],
-      query: {
-        multi_match: {
-          query,
-          fields: ['title', 'artistName', 'name', 'albumTitle'],
-          fuzziness: 'AUTO',
-        },
-      },
-    });
-
-    return result.hits.hits.map((hit: any) => ({
-      id: hit._id,
-      type: hit._index,
-      ...hit._source,
-    }));
+    const [tracks, artists] = await Promise.all([
+      this.searchTracks(query),
+      prisma.artistProfile.findMany({ where: { name: { contains: query.trim(), mode: 'insensitive' } }, take: 20 }),
+    ]);
+    return [...tracks.map(t => ({ ...t, type: 'track' })), ...artists.map(a => ({ ...a, type: 'artist' }))];
   }
 
   static async getSuggestions(query: string) {
-    const result = await esClient.search({
-      index: 'tracks',
-      query: {
-        bool: {
-          should: [
-            {
-              match_phrase_prefix: {
-                title: {
-                  query,
-                  boost: 5
-                }
-              }
-            },
-            {
-              match: {
-                artistName: {
-                  query,
-                  boost: 2
-                }
-              }
-            }
-          ]
-        }
-      },
-      size: 5
-    });
-
-    return result.hits.hits.map((hit: any) => ({
-      id: hit._id,
-      title: hit._source.title,
-      artistName: hit._source.artistName,
-      cover: hit._source.cover,
-      type: 'track'
-    }));
+    return (await this.searchTracks(query)).slice(0, 5);
   }
 }

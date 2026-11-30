@@ -1,45 +1,22 @@
 import { FastifyInstance } from 'fastify';
 import { prisma } from '../db/client';
 import { z } from 'zod';
-
 export const libraryRoutes = async (app: FastifyInstance) => {
-  // Get user's liked tracks
-  app.get('/likes', {
-    onRequest: [app.authenticate],
-  }, async () => {
-    const likes = await prisma.track.findMany({
-      take: 50,
-      orderBy: { playCount: 'desc' },
-      include: {
-        artist: true,
-        album: true,
-      },
-    });
-    return { tracks: likes };
+  app.addHook('onRequest', app.authenticate);
+  app.get('/likes', async (request) => {
+    const likes = await prisma.trackLike.findMany({ where: { userId: request.user.userId }, orderBy: { createdAt: 'desc' }, include: { track: { include: { artist: true, album: true } } } });
+    return { tracks: likes.map(like => like.track) };
   });
-
-  // Like a track
-  app.post('/like', {
-    onRequest: [app.authenticate],
-  }, async (request) => {
+  app.post('/like', async (request, reply) => {
     const { trackId } = z.object({ trackId: z.string() }).parse(request.body);
-    // For now, increment play count as a "like" signal
-    await prisma.track.update({
-      where: { id: trackId },
-      data: { playCount: { increment: 1 } },
-    });
+    if (!await prisma.track.findUnique({ where: { id: trackId } })) return reply.status(404).send({ error: 'Track not found' });
+    const userId = request.user.userId;
+    await prisma.trackLike.upsert({ where: { userId_trackId: { userId, trackId } }, create: { userId, trackId }, update: {} });
     return { success: true };
   });
-
-  // Unlike a track
-  app.post('/unlike', {
-    onRequest: [app.authenticate],
-  }, async (request) => {
+  app.post('/unlike', async (request) => {
     const { trackId } = z.object({ trackId: z.string() }).parse(request.body);
-    await prisma.track.update({
-      where: { id: trackId },
-      data: { playCount: { decrement: 1 } },
-    });
+    await prisma.trackLike.deleteMany({ where: { userId: request.user.userId, trackId } });
     return { success: true };
   });
 };

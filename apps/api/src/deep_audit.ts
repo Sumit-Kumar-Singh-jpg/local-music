@@ -50,7 +50,7 @@ async function purge() {
     if (isCorrupted) {
       console.log(`FAILED [${reason}]`);
       corruptedCount++;
-      try { if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath); } catch(e){}
+      try { if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath); } catch(e){ console.error('Unable to remove corrupt file', e); }
       await prisma.track.delete({ where: { id: t.id } });
       console.log(`  -> Purged: ${t.title}`);
     }

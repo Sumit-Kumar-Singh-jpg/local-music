@@ -1,86 +1,35 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { musicApi, playlistApi } from '../lib/api'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Plus, Heart, Music2, Play, Trash2 } from 'lucide-react'
+import { useLibraryStore } from '../store/libraryStore'
+import { usePlayerStore, formatTime } from '../store/playerStore'
 import { useModalStore } from '../store/modalStore'
-
-const FILTERS = ['All', 'Playlists', 'Albums', 'Artists']
+import TrackActions from '../components/ui/TrackActions'
 
 export default function Library() {
-  const navigate = useNavigate()
-  const [filter, setFilter] = useState('All')
-  const [playlists, setPlaylists] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    Promise.all([
-      playlistApi.list().catch(() => ({ playlists: [] })),
-      musicApi.trending().catch(() => ({ tracks: [] })),
-    ]).then(([plRes]) => {
-      setPlaylists(plRes.playlists)
-      setLoading(false)
-    })
-  }, [])
-
+  const { playlists, likes, load, createPlaylist, deletePlaylist } = useLibraryStore()
+  const play = usePlayerStore(s => s.play)
   const { showPrompt, showAlert } = useModalStore()
-  const handleCreate = () => {
-    showPrompt('New Playlist', 'Enter a name for your new playlist:', (name) => {
-      if (name) {
-        playlistApi.create(name).then(res => {
-          setPlaylists(prev => [res.playlist, ...prev])
-        }).catch(err => showAlert('Error', err.message))
-      }
-    })
-  }
-
-
-  return (
-    <div className="fade-in">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-        <h1 className="section-title" style={{ fontSize: '1.75rem' }}>Your Library</h1>
-        <button className="btn-primary btn" style={{ padding: '8px 20px', fontSize: '0.875rem' }} onClick={handleCreate}>+ Create</button>
-      </div>
-
-      <div style={{ display: 'flex', gap: 8, marginBottom: 32 }}>
-        {FILTERS.map(f => (
-          <button
-            key={f}
-            className={f === filter ? 'btn-primary btn' : 'btn-glass btn'}
-            style={{ padding: '6px 16px', fontSize: '0.875rem', borderRadius: 'var(--radius-full)' }}
-            onClick={() => setFilter(f)}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
-
-      {loading ? (
-        <p className="text-secondary">Loading your library...</p>
-      ) : (
-        <>
-          {playlists.length > 0 ? (
-            <div className="cards-grid">
-              {playlists.map(pl => (
-                <div key={pl.id} className="home-track-card glass" style={{ padding: 16 }} onClick={() => navigate(`/playlist/${pl.id}`)}>
-                  <div className="home-track-cover-wrap" style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', aspectRatio: '1/1', marginBottom: 12 }}>
-                    <img src={pl.coverArt || 'https://picsum.photos/seed/' + pl.id + '/400/400'} alt={pl.name} className="home-track-cover" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    <div className="home-track-play-overlay">
-                      <span className="home-track-play-icon" style={{ fontSize: '2rem' }}>▶</span>
-                    </div>
-                  </div>
-                  <div className="home-track-title truncate" style={{ fontWeight: 600, fontSize: '1rem' }}>{pl.name}</div>
-                  <div className="home-track-artist" style={{ opacity: 0.6, fontSize: '0.85rem', marginTop: 4 }}>Playlist • {pl.trackCount || 0} songs</div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div style={{ textAlign: 'center', padding: '100px 60px' }} className="glass-low">
-              <p className="text-secondary" style={{ fontSize: '1.25rem', fontWeight: 500 }}>No Playlists Yet</p>
-              <p className="text-secondary" style={{ marginTop: 12, opacity: 0.7 }}>Create your first playlist to start organizing your music.</p>
-              <button className="btn-primary btn" style={{ marginTop: 32 }} onClick={handleCreate}>+ Create Playlist</button>
-            </div>
-          )}
-        </>
-      )}
+  const [params, setParams] = useSearchParams()
+  const [error, setError] = useState('')
+  const liked = params.get('view') === 'likes'
+  useEffect(() => { void load().catch(() => setError('Your library could not be loaded.')) }, [load])
+  const fail = (e: unknown) => showAlert('Unable to update library', e instanceof Error ? e.message : 'Please try again')
+  const create = () => showPrompt('New playlist', 'Playlist name', name => { if (name?.trim()) void createPlaylist(name.trim()).catch(fail) })
+  return <section className="catalogue-page">
+    <div className="section-header"><h1>Your Library</h1><button className="btn btn-primary" onClick={create}><Plus size={18} /> Create playlist</button></div>
+    <div role="tablist" aria-label="Library views" className="library-tabs">
+      <button role="tab" aria-selected={!liked} className="btn btn-glass" onClick={() => setParams({})}>Playlists ({playlists.length})</button>
+      <button role="tab" aria-selected={liked} className="btn btn-glass" onClick={() => setParams({ view: 'likes' })}><Heart size={16} /> Liked Songs ({likes.length})</button>
     </div>
-  )
+    {error && <p role="alert">{error}</p>}
+    {liked ? <>
+      {likes.length > 0 && <button className="btn btn-primary" onClick={() => play(likes[0], likes)}><Play size={18} /> Play liked songs</button>}
+      {!likes.length && <p className="text-secondary">No liked songs yet.</p>}
+      {likes.map(t => <div className="saved-track" key={t.id}><button className="saved-track-play" onClick={() => play(t, likes)}><Play size={17} /><span><strong>{t.title}</strong><small>{t.artistName}</small></span></button><span>{formatTime(t.duration)}</span><TrackActions trackId={t.id} /></div>)}
+    </> : <>
+      {!playlists.length && <p className="text-secondary">No playlists yet.</p>}
+      {playlists.map(p => <div className="saved-playlist" key={p.id}><Link to={`/playlist/${p.id}`}><Music2 size={26} /><span><strong>{p.name}</strong><small>{p.trackCount} songs</small></span></Link><button className="btn btn-icon" title={`Delete ${p.name}`} onClick={() => showPrompt('Delete playlist', `Type "${p.name}" to confirm`, name => { if (name === p.name) void deletePlaylist(p.id).catch(fail) })}><Trash2 size={18} /></button></div>)}
+    </>}
+  </section>
 }

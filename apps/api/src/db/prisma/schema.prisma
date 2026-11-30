@@ -40,6 +40,7 @@ model User {
   artistProfile   ArtistProfile?
   sessions        Session[]
   playlists       Playlist[]
+  likes           TrackLike[]
 }
 
 model Profile {
@@ -95,6 +96,7 @@ model Track {
   album           Album?   @relation(fields: [albumId], references: [id], onDelete: Cascade)
 
   storage         SongStorage?
+  likes           TrackLike[]
 }
 
 model Album {
@@ -113,11 +115,21 @@ model Album {
 model Playlist {
   id          String   @id @default(uuid())
   name        String
+  description String @default("")
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   songs       String[] // Array of track IDs
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+model TrackLike {
+  userId String
+  trackId String
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  @@id([userId, trackId])
 }
 
 model SongStorage {

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { API_BASE } from '../lib/api'
 import type { SyncEvent, ConnectedDevice } from '../../../../packages/shared/src/types/sync'
 
 // ── Device Identity ───────────────────────────────────────────────────────
@@ -56,7 +57,7 @@ export const useSyncStore = create<SyncState>((set, get) => ({
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const host = window.location.host
-    const wsUrl = `${protocol}//${host}/api/sync/ws`
+    const wsUrl = API_BASE.startsWith('http') ? API_BASE.replace(/^http/, 'ws') + '/sync/ws' : `${protocol}//${host}/api/sync/ws`
     
     console.log(`[Sync] Attempting connection to Solaris Connect: ${wsUrl}`)
     const socket = new WebSocket(wsUrl)
