@@ -9,6 +9,7 @@ test('live PostgreSQL: registration, approval, playlists, ownership, likes and a
   const suffix = randomUUID();
   const usernames = [`verify_owner_${suffix}`, `verify_other_${suffix}`];
   const password = randomUUID();
+  let artistId: string | undefined;
   try {
     await app.ready();
     assert.equal((await app.inject({ url: '/health' })).statusCode, 200);
@@ -32,6 +33,7 @@ test('live PostgreSQL: registration, approval, playlists, ownership, likes and a
     const owner = { authorization: `Bearer ${tokens[0]}` };
     const other = { authorization: `Bearer ${tokens[1]}` };
     const artist = await prisma.artistProfile.create({ data: { userId: userIds[0], name: 'Temporary test artist' } });
+    artistId = artist.id;
     const album = await prisma.album.create({ data: { title: 'Temporary test album', artistId: artist.id } });
     const track = await prisma.track.create({ data: { title: 'Temporary test track', artistId: artist.id, albumId: album.id, duration: 1, audioUrl: '/api/media/test.mp3' } });
     const created = await app.inject({ method: 'POST', url: '/api/playlists', headers: owner, payload: { name: 'Integration playlist', description: 'Temporary' } });
@@ -66,8 +68,12 @@ test('live PostgreSQL: registration, approval, playlists, ownership, likes and a
     assert.deepEqual((await prisma.playlist.findUniqueOrThrow({ where: { id } })).songs, []);
     assert.equal((await app.inject({ method: 'DELETE', url, headers: owner })).statusCode, 200);
     assert.equal((await app.inject({ url: '/api/admin/users', headers: owner })).statusCode, 403);
+    await prisma.user.delete({ where: { id: userIds[0] } });
+    assert.equal((await prisma.artistProfile.findUniqueOrThrow({ where: { id: artist.id } })).userId, null);
+    assert.equal((await prisma.track.findUniqueOrThrow({ where: { id: track.id } })).title, track.title);
   } finally {
     await app.close();
+    if (artistId) await prisma.artistProfile.deleteMany({ where: { id: artistId } });
     await prisma.user.deleteMany({ where: { username: { in: usernames } } });
     await prisma.$disconnect();
   }

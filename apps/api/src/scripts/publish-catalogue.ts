@@ -49,6 +49,7 @@ async function main() {
   }
   const artists = await local.artistProfile.findMany();
   for (const artist of artists) {
+    if (!artist.userId) continue;
     if (!(await cloud.query('SELECT id FROM "User" WHERE id=$1', [artist.userId])).rowCount) {
       await upsert('User', { id: artist.userId, email: artist.id + '@catalogue.invalid', username: 'catalogue_' + artist.id, passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'),10), role: 'USER', isApproved: false, createdAt: new Date(), updatedAt: new Date() });
     }

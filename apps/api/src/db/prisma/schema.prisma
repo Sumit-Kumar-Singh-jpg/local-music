@@ -58,8 +58,8 @@ model Profile {
 
 model ArtistProfile {
   id              String   @id @default(uuid())
-  userId          String   @unique
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          String?  @unique
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   name            String
   bio             String?
   image           String?
