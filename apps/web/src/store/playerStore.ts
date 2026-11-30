@@ -17,7 +17,7 @@ interface PlayerState {
   originalQueue: Track[]  // Canonical order
   playQueue: Track[]      // Active order (shuffled or original)
   playbackState: PlaybackState
-  isPlaying: boolean      // Convenience alias for (playbackState === 'playing')
+  isPlaying: boolean      // Playback intent remains active while loading or buffering.
   error: string | null
   
   // Timing & Position
@@ -117,7 +117,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   repeat: 'off',
 
   setPlaybackState: (playbackState) => {
-    set({ playbackState, isPlaying: playbackState === 'playing' })
+    set({ playbackState, isPlaying: ['playing', 'loading', 'buffering'].includes(playbackState) })
   },
 
   setProgress: (progress) => {
@@ -130,7 +130,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   reportError: (error, type = 'unspecified') => {
     const { track, playbackState } = get()
     console.error(`[Playback Telemetry] Error: ${error} Type: ${type} State: ${playbackState} Track: ${track?.id}`)
-    set({ playbackState: 'error', error })
+    set({ playbackState: 'error', isPlaying: false, error })
     
     // Future: Send to /api/telemetry
     if (track) {
@@ -220,8 +220,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   togglePlay: () => {
-    const { playbackState } = get()
-    if (playbackState === 'playing') get().pause()
+    if (get().isPlaying) get().pause()
     else if (get().track) get().resume()
   },
 
