@@ -40,6 +40,7 @@ export const buildApp = async () => {
 
   await app.register(helmet, {
     contentSecurityPolicy: false, // Set to true for strict production CSP
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
   });
 
   await app.register(rateLimit, {
